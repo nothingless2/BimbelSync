@@ -23,7 +23,7 @@ export async function createEvaluationAction(data: {
     return { error: "Akses ditolak." };
   }
 
-  // Feature Gating: E-Rapor & Evaluasi Siswa hanya untuk paket Growth dan Pro
+  // Feature Check: E-Rapor & Evaluasi Siswa
   const featureCheck = await assertFeatureAccess(session.academy_id, "erapor");
   if (!featureCheck.allowed) {
     return { error: featureCheck.error };
@@ -69,7 +69,7 @@ export async function bulkCreateEvaluationsAction(data: {
     return { error: "Akses ditolak." };
   }
 
-  // Feature Gating: E-Rapor & Evaluasi Siswa hanya untuk paket Growth dan Pro
+  // Feature Check: E-Rapor & Evaluasi Siswa
   const featureCheck = await assertFeatureAccess(session.academy_id, "erapor");
   if (!featureCheck.allowed) {
     return { error: featureCheck.error };

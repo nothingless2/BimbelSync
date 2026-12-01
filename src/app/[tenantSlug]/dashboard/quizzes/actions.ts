@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requireStaffSession } from "@/lib/session";
+import { assertFeatureAccess } from "@/lib/subscription";
 
 /**
  * Server action untuk membuat kuis / latihan soal baru.
@@ -25,6 +26,9 @@ export async function createQuizAction(data: {
   if (session.academy_id !== data.academyId) {
     return { error: "Akses ditolak." };
   }
+
+  const featureGuard = await assertFeatureAccess(session.academy_id, "quizzes");
+  if (!featureGuard.allowed) return { error: featureGuard.error };
 
   const trimmedTitle = data.title?.trim();
   if (!trimmedTitle) {
@@ -81,6 +85,9 @@ export async function updateQuizAction(data: {
   if ("error" in auth) return { error: auth.error };
   const session = auth.session;
 
+  const featureGuard = await assertFeatureAccess(session.academy_id, "quizzes");
+  if (!featureGuard.allowed) return { error: featureGuard.error };
+
   const quiz = await prisma.quiz.findFirst({
     where: { id: data.quizId, academy_id: session.academy_id, deleted_at: null },
   });
@@ -125,6 +132,9 @@ export async function toggleReleaseResultsAction(data: {
   const auth = await requireStaffSession();
   if ("error" in auth) return { error: auth.error };
   const session = auth.session;
+
+  const featureGuard = await assertFeatureAccess(session.academy_id, "quizzes");
+  if (!featureGuard.allowed) return { error: featureGuard.error };
 
   const quiz = await prisma.quiz.findFirst({
     where: { id: data.quizId, academy_id: session.academy_id, deleted_at: null },
@@ -180,6 +190,9 @@ export async function toggleShowResultImmediatelyAction(data: {
   if ("error" in auth) return { error: auth.error };
   const session = auth.session;
 
+  const featureGuard = await assertFeatureAccess(session.academy_id, "quizzes");
+  if (!featureGuard.allowed) return { error: featureGuard.error };
+
   const quiz = await prisma.quiz.findFirst({
     where: { id: data.quizId, academy_id: session.academy_id, deleted_at: null },
   });
@@ -210,6 +223,9 @@ export async function togglePublishQuizAction(quizId: string, isPublished: boole
   const auth = await requireStaffSession();
   if ("error" in auth) return { error: auth.error };
   const session = auth.session;
+
+  const featureGuard = await assertFeatureAccess(session.academy_id, "quizzes");
+  if (!featureGuard.allowed) return { error: featureGuard.error };
 
   const quiz = await prisma.quiz.findFirst({
     where: { id: quizId, academy_id: session.academy_id, deleted_at: null },

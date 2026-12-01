@@ -11,7 +11,8 @@ export type FeatureKey =
   | "installment"
   | "audit_trail"
   | "automated_email"
-  | "learning_materials";
+  | "learning_materials"
+  | "quizzes";
 
 export interface EffectiveSubscription {
   academyId: string;
@@ -44,20 +45,22 @@ export interface FeatureAccessResult {
  */
 export function getMaxInstallmentTerms(planName: string): number | null {
   const name = planName.trim().toLowerCase();
-  if (name === "starter") return 0;
+  if (name === "lite" || name === "starter") return 0;
   if (name === "growth") return 3;
   return null; // Pro unlimited
 }
 
 /**
  * Batas maksimal materi belajar berdasarkan paket:
- * - Starter: 15 modul (kuota dasar)
+ * - Lite: 10 modul
+ * - Starter: 25 modul (kuota dasar)
  * - Growth: 50 modul (kuota menengah)
  * - Pro: null (tanpa batas / unlimited)
  */
 export function getMaxLearningMaterials(planName: string): number | null {
   const name = planName.trim().toLowerCase();
-  if (name === "starter") return 15;
+  if (name === "lite") return 10;
+  if (name === "starter") return 25;
   if (name === "growth") return 50;
   return null; // Pro unlimited
 }
@@ -70,7 +73,7 @@ export function getFeatureLockMessage(feature: FeatureKey, planName: string): st
     case "qr_attendance":
       return `Fitur Absensi QR Dinamis hanya tersedia pada paket Growth dan Pro. Paket Anda saat ini (${planName}) menggunakan absensi manual.`;
     case "erapor":
-      return `Fitur E-Rapor & Evaluasi Siswa hanya tersedia pada paket Pro. Paket Anda saat ini (${planName}) belum mendukung e-rapor.`;
+      return `Fitur E-Rapor & Evaluasi Siswa tersedia untuk semua paket agar mudah dalam menilai siswa.`;
     case "installment":
       return `Fitur Pemecahan Tagihan Cicilan hanya tersedia pada paket Growth (maks. 3 termin) dan Pro. Paket Anda saat ini (${planName}) hanya mendukung pembayaran lunas penuh.`;
     case "audit_trail":
@@ -78,7 +81,9 @@ export function getFeatureLockMessage(feature: FeatureKey, planName: string): st
     case "automated_email":
       return `Fitur Pengingat Email Otomatis tersedia pada paket Growth dan Pro. Paket Anda saat ini (${planName}) belum mendukung pengiriman email otomatis.`;
     case "learning_materials":
-      return `Fitur Pengelolaan Materi Pembelajaran tersedia untuk semua paket (maksimal 15 modul di Starter, 50 modul di Growth, unlimited di Pro).`;
+      return `Fitur Pengelolaan Materi Pembelajaran tersedia untuk semua paket (maksimal 10 modul di Lite, 25 modul di Starter, 50 modul di Growth, unlimited di Pro).`;
+    case "quizzes":
+      return `Fitur Kuis & Latihan Soal Online tersedia mulai dari paket Starter, Growth, dan Pro. Paket Anda saat ini (${planName}) belum mencakup fitur kuis online.`;
     default:
       return `Fitur ini tidak tersedia pada paket ${planName}. Silakan upgrade paket Anda.`;
   }
@@ -88,11 +93,12 @@ export function getFeatureLockMessage(feature: FeatureKey, planName: string): st
  * Evaluasi murni apakah objek Plan mengizinkan fitur tertentu.
  * Menggunakan field aktual yang tersedia pada model Plan di schema.prisma:
  * - allows_qr_attendance
- * - allows_erapor
- * - allows_installment: Starter tidak boleh; Growth (maks. 3 termin) dan Pro (unlimited) boleh.
- * - allows_audit_trail
+ * - allows_erapor: dibuka untuk semua paket agar tutor & admin mudah menilai siswa.
+ * - allows_installment: Lite & Starter tidak boleh; Growth (maks. 3 termin) dan Pro (unlimited) boleh.
+ * - allows_audit_trail: hanya untuk paket Pro.
  * - allows_automated_email
- * - learning_materials: Starter didukung hingga 15 modul; Growth dan Pro unlimited.
+ * - learning_materials: Lite hingga 10 modul; Starter 25 modul; Growth 50 modul; Pro unlimited.
+ * - quizzes: Lite terkunci penuh; Starter, Growth, dan Pro diizinkan.
  */
 export function isFeatureAllowedByPlan(
   plan: {
@@ -111,17 +117,21 @@ export function isFeatureAllowedByPlan(
     case "qr_attendance":
       return !!plan.allows_qr_attendance;
     case "erapor":
-      return !!plan.allows_erapor;
+      // E-Rapor & evaluasi nilai dibuka untuk semua paket agar mudah menilai siswa
+      return true;
     case "installment":
-      // Growth dan Pro mengizinkan fitur cicilan (Starter tetap terkunci)
+      // Growth dan Pro mengizinkan fitur cicilan (Lite & Starter tetap terkunci)
       return !!plan.allows_installment || planName === "growth" || planName === "pro";
     case "audit_trail":
-      return !!plan.allows_audit_trail;
+      return !!plan.allows_audit_trail && planName === "pro";
     case "automated_email":
       return !!plan.allows_automated_email;
     case "learning_materials":
-      // Seluruh paket diizinkan; Starter dibatasi kuota 15 modul di level action
+      // Seluruh paket diizinkan; dibatasi kuota modul (10 Lite, 25 Starter, 50 Growth, unlimited Pro) di level action
       return true;
+    case "quizzes":
+      // Dikunci penuh pada paket Lite; tersedia mulai Starter ke atas
+      return planName !== "lite";
     default:
       return false;
   }
@@ -309,13 +319,19 @@ export interface UsageLimitContract {
  * - Pro: 500 siswa, 25 staf, 15 ruangan, 1 cabang
  */
 export const CANONICAL_PLAN_LIMITS: Record<
-  "starter" | "growth" | "pro",
+  "lite" | "starter" | "growth" | "pro",
   Record<UsageResource, number>
 > = {
+  lite: {
+    students: 30,
+    staff: 2,
+    rooms: 2,
+    branches: 1,
+  },
   starter: {
-    students: 50,
-    staff: 3,
-    rooms: 3,
+    students: 75,
+    staff: 5,
+    rooms: 4,
     branches: 1,
   },
   growth: {
@@ -334,13 +350,14 @@ export const CANONICAL_PLAN_LIMITS: Record<
 
 /**
  * Mengambil batas maksimal resource berdasarkan konfigurasi paket aktual dan aturan kuota standar BimbelSync:
- * - Starter: 50 siswa, 3 staf, 3 ruangan, 1 cabang
+ * - Lite: 30 siswa, 2 staf, 2 ruangan, 1 cabang
+ * - Starter: 75 siswa, 5 staf, 4 ruangan, 1 cabang
  * - Growth: 200 siswa, 10 staf, 6 ruangan, 1 cabang
  * - Pro: 500 siswa, 25 staf, 15 ruangan, 1 cabang
  *
  * Perilaku Penanganan Nilai Kuota (Hardened via Gate 4B & 4B.1):
  * 1. Angka non-negatif valid (>= 0): digunakan sebagai batas kuota aktual (termasuk angka 0).
- * 2. Paket Standar (Starter, Growth, Pro):
+ * 2. Paket Standar (Lite, Starter, Growth, Pro):
  *    - Nilai null atau undefined: TIDAK PERNAH dianggap unlimited; selalu fallback ke batas kanonikal tier standar.
  *    - Nilai tidak valid (< 0 atau NaN): selalu fallback ke batas kanonikal tier standar.
  * 3. Paket Custom / Non-Standar (misal Enterprise):
@@ -362,7 +379,11 @@ export function getPlanResourceLimit(
   }
 
   const planName = (plan?.name || "").trim().toLowerCase();
-  const isStandardPlan = planName === "starter" || planName === "growth" || planName === "pro";
+  const isStandardPlan =
+    planName === "lite" ||
+    planName === "starter" ||
+    planName === "growth" ||
+    planName === "pro";
 
   let rawValue: number | null | undefined;
   if (resource === "students") rawValue = plan.max_students;
@@ -374,11 +395,11 @@ export function getPlanResourceLimit(
     return rawValue;
   }
 
-  // 2. Untuk paket standar (Starter, Growth, Pro):
+  // 2. Untuk paket standar (Lite, Starter, Growth, Pro):
   // Nilai null, undefined, negatif, atau NaN TIDAK BOLEH menjadi unlimited!
   // Harus selalu menggunakan batas kuota kanonikal paket standar tersebut.
   if (isStandardPlan) {
-    return CANONICAL_PLAN_LIMITS[planName as "starter" | "growth" | "pro"][resource];
+    return CANONICAL_PLAN_LIMITS[planName as "lite" | "starter" | "growth" | "pro"][resource];
   }
 
   // 3. Untuk paket custom / non-standar:

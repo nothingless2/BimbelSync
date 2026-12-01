@@ -6,7 +6,7 @@ import Link from "next/link";
 interface FeatureLockBannerProps {
   title: string;
   description: string;
-  requiredPlan: "Growth" | "Pro";
+  requiredPlan: "Starter" | "Growth" | "Pro";
   tenantSlug: string;
   currentPlanName?: string;
   readOnlyNotice?: boolean;

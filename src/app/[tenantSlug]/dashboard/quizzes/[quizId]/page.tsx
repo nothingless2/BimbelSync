@@ -22,6 +22,35 @@ export default async function QuizDetailPage({
   const session = await decrypt(sessionCookie);
   if (!session || !session.academy_id) redirect(`/${tenantSlug}/login`);
 
+  const { checkFeatureAccess } = await import("@/lib/subscription");
+  const { FeatureLockBanner } = await import("@/components/feature-lock-banner");
+  const access = await checkFeatureAccess(session.academy_id, "quizzes");
+
+  if (!access.allowed) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Kelola Soal Kuis
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Buat dan kelola soal kuis serta latihan soal otomatis untuk siswa.
+          </p>
+        </div>
+        <FeatureLockBanner
+          title="Kuis & Latihan Soal Online"
+          description={
+            access.reason ||
+            "Fitur Kuis & Latihan Soal Online tersedia mulai dari paket Starter, Growth, dan Pro."
+          }
+          requiredPlan="Starter"
+          tenantSlug={tenantSlug}
+          currentPlanName={access.planName}
+        />
+      </div>
+    );
+  }
+
   const quiz = await prisma.quiz.findFirst({
     where: {
       id: quizId,

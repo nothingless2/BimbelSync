@@ -7,42 +7,92 @@ async function main() {
   console.log('Memulai seeder...');
 
   // 1. Buat 3 Paket (Plans) Utama
-  const starterPlan = await prisma.plan.upsert({
-    where: { id: '00000000-0000-0000-0000-000000000001' },
+  const litePlan = await prisma.plan.upsert({
+    where: { id: '00000000-0000-0000-0000-000000000004' },
     update: {
-      price: 99000,
-      max_students: 50,
-      max_staff: 3,
-      max_rooms: 3,
+      price: 79000,
+      max_students: 30,
+      max_staff: 2,
+      max_rooms: 2,
+      discount_6_months: 10,
+      discount_12_months: 20,
       allows_installment: false,
       allows_automated_email: false,
       allows_qr_attendance: false,
-      allows_erapor: false,
+      allows_erapor: true,
       allows_audit_trail: false,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 15 Modul)"
+        "Materi Belajar (Maks. 10 Modul)"
+      ]
+    },
+    create: {
+      id: '00000000-0000-0000-0000-000000000004',
+      name: 'Lite',
+      price: 79000,
+      max_students: 30,
+      max_staff: 2,
+      max_rooms: 2,
+      discount_6_months: 10,
+      discount_12_months: 20,
+      allows_installment: false,
+      allows_automated_email: false,
+      allows_qr_attendance: false,
+      allows_erapor: true,
+      allows_audit_trail: false,
+      additional_features: [
+        "Jadwal Kelas & Kalender",
+        "Portal Siswa",
+        "Cetak Rekap Laporan PDF",
+        "Materi Belajar (Maks. 10 Modul)"
+      ]
+    },
+  });
+
+  const starterPlan = await prisma.plan.upsert({
+    where: { id: '00000000-0000-0000-0000-000000000001' },
+    update: {
+      price: 169000,
+      max_students: 75,
+      max_staff: 5,
+      max_rooms: 4,
+      discount_6_months: 10,
+      discount_12_months: 20,
+      allows_installment: false,
+      allows_automated_email: false,
+      allows_qr_attendance: false,
+      allows_erapor: true,
+      allows_audit_trail: false,
+      additional_features: [
+        "Jadwal Kelas & Kalender",
+        "Portal Siswa",
+        "Kuis & Latihan Soal Online",
+        "Cetak Rekap Laporan PDF",
+        "Materi Belajar (Maks. 25 Modul)"
       ]
     },
     create: {
       id: '00000000-0000-0000-0000-000000000001',
       name: 'Starter',
-      price: 99000,
-      max_students: 50,
-      max_staff: 3,
-      max_rooms: 3,
+      price: 169000,
+      max_students: 75,
+      max_staff: 5,
+      max_rooms: 4,
+      discount_6_months: 10,
+      discount_12_months: 20,
       allows_installment: false,
       allows_automated_email: false,
       allows_qr_attendance: false,
-      allows_erapor: false,
+      allows_erapor: true,
       allows_audit_trail: false,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
+        "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 15 Modul)"
+        "Materi Belajar (Maks. 25 Modul)"
       ]
     },
   });
@@ -50,18 +100,21 @@ async function main() {
   const growthPlan = await prisma.plan.upsert({
     where: { id: '00000000-0000-0000-0000-000000000002' },
     update: {
-      price: 199000,
+      price: 349000,
       max_students: 200,
       max_staff: 10,
       max_rooms: 6,
+      discount_6_months: 10,
+      discount_12_months: 20,
       allows_installment: true,
       allows_automated_email: true,
       allows_qr_attendance: true,
-      allows_erapor: false,
+      allows_erapor: true,
       allows_audit_trail: false,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
+        "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Maks. 50 Modul)"
       ]
@@ -69,18 +122,21 @@ async function main() {
     create: {
       id: '00000000-0000-0000-0000-000000000002',
       name: 'Growth',
-      price: 199000,
+      price: 349000,
       max_students: 200,
       max_staff: 10,
       max_rooms: 6,
+      discount_6_months: 10,
+      discount_12_months: 20,
       allows_installment: true,
       allows_automated_email: true,
       allows_qr_attendance: true,
-      allows_erapor: false,
+      allows_erapor: true,
       allows_audit_trail: false,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
+        "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Maks. 50 Modul)"
       ]
@@ -90,10 +146,12 @@ async function main() {
   const proPlan = await prisma.plan.upsert({
     where: { id: '00000000-0000-0000-0000-000000000003' },
     update: {
-      price: 399000,
+      price: 699000,
       max_students: 500,
       max_staff: 25,
       max_rooms: 15,
+      discount_6_months: 10,
+      discount_12_months: 20,
       allows_installment: true,
       allows_automated_email: true,
       allows_qr_attendance: true,
@@ -102,6 +160,8 @@ async function main() {
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
+        "Kuis & Latihan Soal Online",
+        "Broadcast Pengumuman Masal",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Unlimited Modul)",
         "Prioritas Dukungan Teknis"
@@ -110,10 +170,12 @@ async function main() {
     create: {
       id: '00000000-0000-0000-0000-000000000003',
       name: 'Pro',
-      price: 399000,
+      price: 699000,
       max_students: 500,
       max_staff: 25,
       max_rooms: 15,
+      discount_6_months: 10,
+      discount_12_months: 20,
       allows_installment: true,
       allows_automated_email: true,
       allows_qr_attendance: true,
@@ -122,6 +184,8 @@ async function main() {
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
+        "Kuis & Latihan Soal Online",
+        "Broadcast Pengumuman Masal",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Unlimited Modul)",
         "Prioritas Dukungan Teknis"
@@ -131,14 +195,48 @@ async function main() {
 
   // Sinkronkan seluruh row Plan yang ada di database agar konsisten
   await prisma.plan.updateMany({
-    where: { name: { equals: 'Starter', mode: 'insensitive' } },
+    where: { name: { equals: 'Lite', mode: 'insensitive' } },
     data: {
-      max_rooms: 3,
+      price: 79000,
+      max_students: 30,
+      max_staff: 2,
+      max_rooms: 2,
+      discount_6_months: 10,
+      discount_12_months: 20,
+      allows_installment: false,
+      allows_automated_email: false,
+      allows_qr_attendance: false,
+      allows_erapor: true,
+      allows_audit_trail: false,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 15 Modul)"
+        "Materi Belajar (Maks. 10 Modul)"
+      ]
+    }
+  });
+
+  await prisma.plan.updateMany({
+    where: { name: { equals: 'Starter', mode: 'insensitive' } },
+    data: {
+      price: 169000,
+      max_students: 75,
+      max_staff: 5,
+      max_rooms: 4,
+      discount_6_months: 10,
+      discount_12_months: 20,
+      allows_installment: false,
+      allows_automated_email: false,
+      allows_qr_attendance: false,
+      allows_erapor: true,
+      allows_audit_trail: false,
+      additional_features: [
+        "Jadwal Kelas & Kalender",
+        "Portal Siswa",
+        "Kuis & Latihan Soal Online",
+        "Cetak Rekap Laporan PDF",
+        "Materi Belajar (Maks. 25 Modul)"
       ]
     }
   });
@@ -146,11 +244,21 @@ async function main() {
   await prisma.plan.updateMany({
     where: { name: { equals: 'Growth', mode: 'insensitive' } },
     data: {
+      price: 349000,
+      max_students: 200,
+      max_staff: 10,
       max_rooms: 6,
+      discount_6_months: 10,
+      discount_12_months: 20,
       allows_installment: true,
+      allows_automated_email: true,
+      allows_qr_attendance: true,
+      allows_erapor: true,
+      allows_audit_trail: false,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
+        "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Maks. 50 Modul)"
       ]
@@ -160,14 +268,22 @@ async function main() {
   await prisma.plan.updateMany({
     where: { name: { equals: 'Pro', mode: 'insensitive' } },
     data: {
+      price: 699000,
       max_students: 500,
       max_staff: 25,
       max_rooms: 15,
+      discount_6_months: 10,
+      discount_12_months: 20,
       allows_installment: true,
+      allows_automated_email: true,
+      allows_qr_attendance: true,
+      allows_erapor: true,
       allows_audit_trail: true,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
+        "Kuis & Latihan Soal Online",
+        "Broadcast Pengumuman Masal",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Unlimited Modul)",
         "Prioritas Dukungan Teknis"

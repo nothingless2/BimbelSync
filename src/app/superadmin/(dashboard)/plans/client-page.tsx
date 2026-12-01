@@ -42,7 +42,7 @@ export default function PlansClientPage({ plans }: { plans: any[] }) {
           <p className="text-slate-500 text-sm max-w-sm mx-auto mb-6">Buat paket pertama Anda untuk mulai mengatur batasan fitur pada setiap akademi berlangganan.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
           {plans.map((plan) => (
             <div key={plan.id} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col relative group">
               

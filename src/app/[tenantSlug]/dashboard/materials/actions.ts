@@ -35,7 +35,7 @@ export async function createMaterialAction(data: {
   }
 
   try {
-    // Validasi kuota modul belajar (misal Starter: maks 15 modul)
+    // Validasi kuota modul belajar (Lite: 10, Starter: 25, Growth: 50, Pro: unlimited)
     const sub = await getAcademySubscription(session.academy_id);
     if (sub) {
       const maxMaterials = getMaxLearningMaterials(sub.planName);
@@ -44,8 +44,15 @@ export async function createMaterialAction(data: {
           where: { academy_id: session.academy_id }
         });
         if (currentCount >= maxMaterials) {
+          const normalizedPlan = sub.planName.trim().toLowerCase();
+          const upgradeTarget =
+            normalizedPlan === "lite"
+              ? "paket Starter, Growth, atau Pro"
+              : normalizedPlan === "starter"
+                ? "paket Growth atau Pro"
+                : "paket Pro";
           return {
-            error: `Batas kuota materi belajar untuk paket ${sub.planName} (${maxMaterials} modul) telah tercapai. Silakan upgrade ke paket Growth atau Pro untuk mengunggah materi tanpa batas.`
+            error: `Batas kuota materi belajar untuk paket ${sub.planName} (${maxMaterials} modul) telah tercapai. Silakan upgrade ke ${upgradeTarget} untuk mendapatkan kuota materi lebih besar.`
           };
         }
       }

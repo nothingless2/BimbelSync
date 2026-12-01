@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requireStaffSession } from "@/lib/session";
+import { assertFeatureAccess } from "@/lib/subscription";
 
 /**
  * Server action untuk menambah butir soal baru ke kuis.
@@ -19,6 +20,9 @@ export async function addQuestionAction(data: {
   const auth = await requireStaffSession();
   if ("error" in auth) return { error: auth.error };
   const session = auth.session;
+
+  const featureGuard = await assertFeatureAccess(session.academy_id, "quizzes");
+  if (!featureGuard.allowed) return { error: featureGuard.error };
 
   const quiz = await prisma.quiz.findFirst({
     where: { id: data.quizId, academy_id: session.academy_id, deleted_at: null },
@@ -80,6 +84,9 @@ export async function updateQuestionAction(data: {
   const auth = await requireStaffSession();
   if ("error" in auth) return { error: auth.error };
   const session = auth.session;
+
+  const featureGuard = await assertFeatureAccess(session.academy_id, "quizzes");
+  if (!featureGuard.allowed) return { error: featureGuard.error };
 
   const question = await prisma.quizQuestion.findFirst({
     where: {
@@ -172,6 +179,9 @@ export async function updateQuizSettingsAction(data: {
   const auth = await requireStaffSession();
   if ("error" in auth) return { error: auth.error };
   const session = auth.session;
+
+  const featureGuard = await assertFeatureAccess(session.academy_id, "quizzes");
+  if (!featureGuard.allowed) return { error: featureGuard.error };
 
   const quiz = await prisma.quiz.findFirst({
     where: { id: data.quizId, academy_id: session.academy_id, deleted_at: null },
