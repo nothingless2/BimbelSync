@@ -7,61 +7,114 @@ import bcrypt from "bcrypt";
 import { requireSuperadminSession } from "@/lib/session";
 import { changeAcademyPlan } from "@/lib/subscription";
 
-import { parsePositiveQuotaLimit, parsePlanPrice } from "@/lib/plan-validation";
+import { parseNullableQuotaLimit, parsePlanPrice } from "@/lib/plan-validation";
 import { calculatePlanPrice } from "@/lib/pricing";
 import { cascadeDeleteAcademy } from "@/lib/user-cleanup";
 
 // ==================== PLAN (PAKET BERLANGGANAN) ====================
 
+function parsePlanFormData(formData: FormData) {
+  const rawName = formData.get("name") as string;
+  const name = rawName?.trim();
+  if (!name) return { error: "Nama paket wajib diisi." } as const;
+
+  const priceResult = parsePlanPrice(formData.get("price"));
+  if (!priceResult.success) return { error: priceResult.error } as const;
+
+  const studentsResult = parseNullableQuotaLimit(
+    formData.get("max_students"),
+    formData.get("max_students_unlimited") === "on",
+    "Batas siswa"
+  );
+  if (!studentsResult.success) return { error: studentsResult.error } as const;
+
+  const staffResult = parseNullableQuotaLimit(
+    formData.get("max_staff"),
+    formData.get("max_staff_unlimited") === "on",
+    "Batas staf"
+  );
+  if (!staffResult.success) return { error: staffResult.error } as const;
+
+  const roomsResult = parseNullableQuotaLimit(
+    formData.get("max_rooms"),
+    formData.get("max_rooms_unlimited") === "on",
+    "Batas ruangan"
+  );
+  if (!roomsResult.success) return { error: roomsResult.error } as const;
+
+  const allowsInstallment = formData.get("allows_installment") === "on";
+  const allowsAutomatedEmail = formData.get("allows_automated_email") === "on";
+  const allowsBroadcastEmail = formData.get("allows_broadcast_email") === "on";
+  const allowsQrAttendance = formData.get("allows_qr_attendance") === "on";
+  const allowsErapor = formData.get("allows_erapor") === "on";
+  const allowsQuizzes = formData.get("allows_quizzes") === "on";
+  const allowsLearningMaterials = formData.get("allows_learning_materials") === "on";
+  const allowsAuditTrail = formData.get("allows_audit_trail") === "on";
+
+  let maxLearningMaterials: number | null = null;
+  if (allowsLearningMaterials) {
+    const materialsResult = parseNullableQuotaLimit(
+      formData.get("max_learning_materials"),
+      formData.get("max_learning_materials_unlimited") === "on",
+      "Batas modul materi"
+    );
+    if (!materialsResult.success) return { error: materialsResult.error } as const;
+    maxLearningMaterials = materialsResult.value;
+  }
+
+  let maxInstallmentTerms: number | null = null;
+  if (allowsInstallment) {
+    const termsResult = parseNullableQuotaLimit(
+      formData.get("max_installment_terms"),
+      formData.get("max_installment_terms_unlimited") === "on",
+      "Batas termin cicilan"
+    );
+    if (!termsResult.success) return { error: termsResult.error } as const;
+    maxInstallmentTerms = termsResult.value;
+  }
+
+  const discount6Months = parseInt((formData.get("discount_6_months") as string) || "10", 10);
+  const discount12Months = parseInt((formData.get("discount_12_months") as string) || "20", 10);
+
+  const additionalFeatures = formData
+    .getAll("additional_features[]")
+    .map((f) => f.toString().trim())
+    .filter((f) => f !== "");
+
+  return {
+    data: {
+      name,
+      price: priceResult.value,
+      max_students: studentsResult.value,
+      max_staff: staffResult.value,
+      max_rooms: roomsResult.value,
+      allows_installment: allowsInstallment,
+      allows_automated_email: allowsAutomatedEmail,
+      allows_broadcast_email: allowsBroadcastEmail,
+      allows_qr_attendance: allowsQrAttendance,
+      allows_erapor: allowsErapor,
+      allows_quizzes: allowsQuizzes,
+      allows_learning_materials: allowsLearningMaterials,
+      allows_audit_trail: allowsAuditTrail,
+      max_learning_materials: maxLearningMaterials,
+      max_installment_terms: maxInstallmentTerms,
+      discount_6_months: isNaN(discount6Months) ? 10 : Math.max(0, Math.min(100, discount6Months)),
+      discount_12_months: isNaN(discount12Months) ? 20 : Math.max(0, Math.min(100, discount12Months)),
+      additional_features: additionalFeatures,
+    },
+  } as const;
+}
+
 export async function createPlanAction(formData: FormData) {
   const auth = await requireSuperadminSession();
   if ('error' in auth) return { error: auth.error };
 
-  const rawName = formData.get("name") as string;
-  const name = rawName?.trim();
-  if (!name) return { error: "Nama paket wajib diisi." };
-
-  const priceResult = parsePlanPrice(formData.get("price"));
-  if (!priceResult.success) return { error: priceResult.error };
-
-  const studentsResult = parsePositiveQuotaLimit(formData.get("max_students"), "Batas siswa");
-  if (!studentsResult.success) return { error: studentsResult.error };
-
-  const staffResult = parsePositiveQuotaLimit(formData.get("max_staff"), "Batas staf");
-  if (!staffResult.success) return { error: staffResult.error };
-
-  const roomsResult = parsePositiveQuotaLimit(formData.get("max_rooms"), "Batas ruangan");
-  if (!roomsResult.success) return { error: roomsResult.error };
-
-  const allowsInstallment = formData.get("allows_installment") === "on";
-  const allowsAutomatedEmail = formData.get("allows_automated_email") === "on";
-  const allowsQrAttendance = formData.get("allows_qr_attendance") === "on";
-  const allowsErapor = formData.get("allows_erapor") === "on";
-  const allowsAuditTrail = formData.get("allows_audit_trail") === "on";
-  
-  const discount6Months = parseInt(formData.get("discount_6_months") as string || "10", 10);
-  const discount12Months = parseInt(formData.get("discount_12_months") as string || "17", 10);
-  
-  // Extract all dynamic features
-  const additionalFeatures = formData.getAll("additional_features[]").filter(f => f.toString().trim() !== "") as string[];
+  const parsed = parsePlanFormData(formData);
+  if ("error" in parsed) return { error: parsed.error };
 
   try {
     await prisma.plan.create({
-      data: { 
-        name, 
-        price: priceResult.value, 
-        max_students: studentsResult.value, 
-        max_staff: staffResult.value, 
-        max_rooms: roomsResult.value, 
-        allows_installment: allowsInstallment,
-        allows_automated_email: allowsAutomatedEmail,
-        allows_qr_attendance: allowsQrAttendance,
-        allows_erapor: allowsErapor,
-        allows_audit_trail: allowsAuditTrail,
-        discount_6_months: isNaN(discount6Months) ? 10 : Math.max(0, Math.min(100, discount6Months)),
-        discount_12_months: isNaN(discount12Months) ? 17 : Math.max(0, Math.min(100, discount12Months)),
-        additional_features: additionalFeatures
-      },
+      data: parsed.data,
     });
     revalidatePath("/superadmin/plans");
     revalidatePath("/");
@@ -77,53 +130,15 @@ export async function updatePlanAction(formData: FormData) {
   if ('error' in auth) return { error: auth.error };
 
   const id = formData.get("id") as string;
-  const rawName = formData.get("name") as string;
-  const name = rawName?.trim();
+  if (!id) return { error: "ID paket wajib diisi." };
 
-  if (!id || !name) return { error: "ID dan Nama paket wajib diisi." };
-
-  const priceResult = parsePlanPrice(formData.get("price"));
-  if (!priceResult.success) return { error: priceResult.error };
-
-  const studentsResult = parsePositiveQuotaLimit(formData.get("max_students"), "Batas siswa");
-  if (!studentsResult.success) return { error: studentsResult.error };
-
-  const staffResult = parsePositiveQuotaLimit(formData.get("max_staff"), "Batas staf");
-  if (!staffResult.success) return { error: staffResult.error };
-
-  const roomsResult = parsePositiveQuotaLimit(formData.get("max_rooms"), "Batas ruangan");
-  if (!roomsResult.success) return { error: roomsResult.error };
-
-  const allowsInstallment = formData.get("allows_installment") === "on";
-  const allowsAutomatedEmail = formData.get("allows_automated_email") === "on";
-  const allowsQrAttendance = formData.get("allows_qr_attendance") === "on";
-  const allowsErapor = formData.get("allows_erapor") === "on";
-  const allowsAuditTrail = formData.get("allows_audit_trail") === "on";
-  
-  const discount6Months = parseInt(formData.get("discount_6_months") as string || "10", 10);
-  const discount12Months = parseInt(formData.get("discount_12_months") as string || "17", 10);
-  
-  // Extract all dynamic features
-  const additionalFeatures = formData.getAll("additional_features[]").filter(f => f.toString().trim() !== "") as string[];
+  const parsed = parsePlanFormData(formData);
+  if ("error" in parsed) return { error: parsed.error };
 
   try {
     await prisma.plan.update({
       where: { id },
-      data: { 
-        name, 
-        price: priceResult.value, 
-        max_students: studentsResult.value, 
-        max_staff: staffResult.value, 
-        max_rooms: roomsResult.value, 
-        allows_installment: allowsInstallment,
-        allows_automated_email: allowsAutomatedEmail,
-        allows_qr_attendance: allowsQrAttendance,
-        allows_erapor: allowsErapor,
-        allows_audit_trail: allowsAuditTrail,
-        discount_6_months: isNaN(discount6Months) ? 10 : Math.max(0, Math.min(100, discount6Months)),
-        discount_12_months: isNaN(discount12Months) ? 17 : Math.max(0, Math.min(100, discount12Months)),
-        additional_features: additionalFeatures
-      },
+      data: parsed.data,
     });
     revalidatePath("/superadmin/plans");
     revalidatePath("/");

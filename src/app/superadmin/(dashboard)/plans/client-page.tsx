@@ -72,36 +72,45 @@ export default function PlansClientPage({ plans }: { plans: any[] }) {
                 <ul className="space-y-3">
                   <li className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300">
                     <Check className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Maks <strong className="font-semibold">{plan.max_students ?? (plan.name.toLowerCase() === 'pro' ? 500 : 'Belum diatur')}</strong> Siswa</span>
+                    <span>Maks <strong className="font-semibold">{plan.max_students === null ? "Unlimited" : plan.max_students}</strong> Siswa</span>
                   </li>
                   <li className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300">
                     <Check className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Maks <strong className="font-semibold">{plan.max_staff ?? (plan.name.toLowerCase() === 'pro' ? 25 : 'Belum diatur')}</strong> Staff/Tutor</span>
+                    <span>Maks <strong className="font-semibold">{plan.max_staff === null ? "Unlimited" : plan.max_staff}</strong> Staff/Tutor</span>
                   </li>
                   <li className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300">
                     <Check className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Maks <strong className="font-semibold">{plan.max_rooms ?? (plan.name.toLowerCase() === 'pro' ? 15 : 'Belum diatur')}</strong> Ruangan</span>
+                    <span>Maks <strong className="font-semibold">{plan.max_rooms === null ? "Unlimited" : plan.max_rooms}</strong> Ruangan</span>
                   </li>
-                  <li className={`flex items-center gap-3 text-sm ${plan.allows_qr_attendance ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500 opacity-60'}`}>
-                    {plan.allows_qr_attendance ? <Check className="w-5 h-5 text-emerald-500 shrink-0" /> : <X className="w-5 h-5 shrink-0" />}
-                    <span>Absensi QR Dinamis</span>
-                  </li>
-                  <li className={`flex items-center gap-3 text-sm ${plan.allows_automated_email ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500 opacity-60'}`}>
-                    {plan.allows_automated_email ? <Check className="w-5 h-5 text-emerald-500 shrink-0" /> : <X className="w-5 h-5 shrink-0" />}
-                    <span>Email & Pengingat Otomatis</span>
-                  </li>
-                  <li className={`flex items-center gap-3 text-sm ${plan.allows_erapor ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500 opacity-60'}`}>
-                    {plan.allows_erapor ? <Check className="w-5 h-5 text-emerald-500 shrink-0" /> : <X className="w-5 h-5 shrink-0" />}
-                    <span>E-Rapor & Evaluasi Siswa</span>
-                  </li>
-                  <li className={`flex items-center gap-3 text-sm ${plan.allows_installment ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500 opacity-60'}`}>
-                    {plan.allows_installment ? <Check className="w-5 h-5 text-emerald-500 shrink-0" /> : <X className="w-5 h-5 shrink-0" />}
-                    <span>Tagihan Cicilan (Termin)</span>
-                  </li>
-                  <li className={`flex items-center gap-3 text-sm ${plan.allows_audit_trail ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500 opacity-60'}`}>
-                    {plan.allows_audit_trail ? <Check className="w-5 h-5 text-emerald-500 shrink-0" /> : <X className="w-5 h-5 shrink-0" />}
-                    <span>Audit Trail Keamanan</span>
-                  </li>
+                  {[
+                    { enabled: !!plan.allows_erapor, label: "E-Rapor & Evaluasi Siswa" },
+                    { enabled: !!plan.allows_quizzes, label: "Kuis & Latihan Soal Online" },
+                    {
+                      enabled: plan.allows_learning_materials !== false,
+                      label:
+                        plan.allows_learning_materials === false
+                          ? "Materi Pembelajaran"
+                          : `Materi Belajar (${plan.max_learning_materials === null ? "Unlimited" : `Maks ${plan.max_learning_materials} Modul`})`,
+                    },
+                    { enabled: !!plan.allows_qr_attendance, label: "Absensi QR Dinamis" },
+                    { enabled: !!plan.allows_automated_email, label: "Email & Pengingat Otomatis" },
+                    { enabled: !!plan.allows_broadcast_email, label: "Broadcast Pengumuman Massal" },
+                    {
+                      enabled: !!plan.allows_installment,
+                      label: plan.allows_installment
+                        ? `Cicilan (${plan.max_installment_terms === null ? "Unlimited Termin" : `Maks ${plan.max_installment_terms} Termin`})`
+                        : "Tagihan Cicilan (Termin)",
+                    },
+                    { enabled: !!plan.allows_audit_trail, label: "Audit Trail Keamanan" },
+                  ].map((item, idx) => (
+                    <li
+                      key={idx}
+                      className={`flex items-center gap-3 text-sm ${item.enabled ? "text-slate-700 dark:text-slate-300" : "text-slate-400 dark:text-slate-500 opacity-60"}`}
+                    >
+                      {item.enabled ? <Check className="w-5 h-5 text-emerald-500 shrink-0" /> : <X className="w-5 h-5 shrink-0" />}
+                      <span>{item.label}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
@@ -114,7 +123,7 @@ export default function PlansClientPage({ plans }: { plans: any[] }) {
       )}
 
       {/* Modals */}
-      <EditPlanModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} plan={selectedPlan} />
+      <EditPlanModal key={selectedPlan?.id || "edit-plan"} isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} plan={selectedPlan} />
       <DeletePlanModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} plan={selectedPlan} />
 
     </div>

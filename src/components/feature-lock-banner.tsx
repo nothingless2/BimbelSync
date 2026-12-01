@@ -6,7 +6,7 @@ import Link from "next/link";
 interface FeatureLockBannerProps {
   title: string;
   description: string;
-  requiredPlan: "Starter" | "Growth" | "Pro";
+  requiredPlan?: string;
   tenantSlug: string;
   currentPlanName?: string;
   readOnlyNotice?: boolean;
@@ -20,7 +20,8 @@ export function FeatureLockBanner({
   currentPlanName,
   readOnlyNotice = false,
 }: FeatureLockBannerProps) {
-  const targetPlan = requiredPlan.toLowerCase();
+  const targetPlanLabel = requiredPlan || "Lebih Tinggi";
+  const targetPlan = requiredPlan ? requiredPlan.toLowerCase() : "lebih tinggi";
   const waMessage = encodeURIComponent(
     `Halo tim BimbelSync, saya ingin upgrade ke paket ${targetPlan}` +
     (tenantSlug ? ` untuk akademi ${tenantSlug}.` : ".")
@@ -40,7 +41,7 @@ export function FeatureLockBanner({
             </h4>
             <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5 leading-relaxed">
               Data historis tetap tersimpan aman. Pembuatan data baru untuk fitur ini memerlukan paket{" "}
-              <strong>{requiredPlan}</strong> (Paket aktif: <em>{currentPlanName || "Starter"}</em>).
+              <strong>{targetPlanLabel}</strong> (Paket aktif: <em>{currentPlanName || "-"}</em>).
             </p>
           </div>
         </div>
@@ -69,7 +70,7 @@ export function FeatureLockBanner({
 
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 mb-3">
           <Sparkles size={13} />
-          Memerlukan Paket {requiredPlan}
+          Memerlukan Paket {targetPlanLabel}
         </div>
 
         <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
@@ -87,7 +88,7 @@ export function FeatureLockBanner({
             rel="noopener noreferrer"
             className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-sm font-bold transition shadow-md shadow-blue-600/20 cursor-pointer"
           >
-            Upgrade ke Paket {requiredPlan}
+            Upgrade ke Paket {targetPlanLabel}
             <ArrowRight size={16} />
           </a>
 

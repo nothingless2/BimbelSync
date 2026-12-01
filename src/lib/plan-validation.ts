@@ -7,6 +7,10 @@ export type ParseValidationResult =
   | { success: true; value: number; error?: undefined }
   | { success: false; error: string; value?: undefined };
 
+export type ParseNullableValidationResult =
+  | { success: true; value: number | null; error?: undefined }
+  | { success: false; error: string; value?: undefined };
+
 export function parsePositiveQuotaLimit(
   value: unknown,
   fieldName: string
@@ -35,6 +39,17 @@ export function parsePositiveQuotaLimit(
   }
 
   return { success: true, value: num };
+}
+
+export function parseNullableQuotaLimit(
+  value: unknown,
+  isUnlimited: boolean,
+  fieldName: string
+): ParseNullableValidationResult {
+  if (isUnlimited) {
+    return { success: true, value: null };
+  }
+  return parsePositiveQuotaLimit(value, fieldName);
 }
 
 export function parsePlanPrice(

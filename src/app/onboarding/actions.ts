@@ -80,15 +80,20 @@ export async function setupAcademyAction(prevState: any, formData: FormData) {
       proPlan = await prisma.plan.create({
         data: {
           name: "Pro",
-          price: 399000,
+          price: 699000,
           max_students: 500,
           max_staff: 25,
           max_rooms: 15,
           allows_installment: true,
           allows_automated_email: true,
+          allows_broadcast_email: true,
           allows_qr_attendance: true,
           allows_erapor: true,
+          allows_quizzes: true,
+          allows_learning_materials: true,
           allows_audit_trail: true,
+          max_learning_materials: null,
+          max_installment_terms: null,
           is_active: true,
         },
       });

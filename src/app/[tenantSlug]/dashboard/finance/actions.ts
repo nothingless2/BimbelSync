@@ -418,13 +418,13 @@ export async function splitInstallmentsAction(
       return { error: featureCheck.error };
     }
 
-    // Batasi kuota termin berdasarkan paket (misal Growth: maks. 3 termin)
+    // Batasi kuota termin berdasarkan konfigurasi paket di database
     const sub = await getAcademySubscription(session.academy_id);
     if (sub) {
-      const maxTerms = getMaxInstallmentTerms(sub.planName);
+      const maxTerms = getMaxInstallmentTerms(sub.plan);
       if (maxTerms !== null && installmentsData.length > maxTerms) {
         return {
-          error: `Paket ${sub.planName} dibatasi maksimal ${maxTerms} termin cicilan. Silakan upgrade ke paket Pro untuk membuat termin cicilan tanpa batas.`
+          error: `Paket ${sub.planName} dibatasi maksimal ${maxTerms} termin cicilan. Silakan upgrade paket Anda untuk menambah batas termin cicilan.`
         };
       }
     }

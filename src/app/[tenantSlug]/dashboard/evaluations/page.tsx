@@ -77,8 +77,8 @@ export default async function EvaluationsPage({ params }: { params: Promise<{ te
         </div>
         <FeatureLockBanner
           title="Evaluasi Siswa & E-Rapor Digital"
-          description={access.reason || "Fitur rekapitulasi nilai digital, pembobotan ujian, dan penerbitan e-rapor siswa hanya tersedia pada paket Pro."}
-          requiredPlan="Pro"
+          description={access.reason || "Fitur rekapitulasi nilai digital dan e-rapor siswa tidak aktif pada paket Anda saat ini."}
+          requiredPlan={access.requiredPlan}
           tenantSlug={tenantSlug}
           currentPlanName={access.planName}
         />

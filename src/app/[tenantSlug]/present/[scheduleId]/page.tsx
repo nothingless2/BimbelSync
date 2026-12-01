@@ -48,8 +48,8 @@ export default async function PresentSchedulePage({
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-6">
         <FeatureLockBanner
           title="Absensi QR Dinamis"
-          description={access.reason || "Fitur absensi QR dinamis hanya tersedia pada paket Growth dan Pro. Silakan gunakan absensi manual."}
-          requiredPlan="Growth"
+          description={access.reason || "Fitur absensi QR dinamis tidak aktif pada paket Anda saat ini. Silakan gunakan absensi manual."}
+          requiredPlan={access.requiredPlan}
           tenantSlug={tenantSlug}
           currentPlanName={access.planName}
         />

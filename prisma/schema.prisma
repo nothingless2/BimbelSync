@@ -51,12 +51,17 @@ model Plan {
   max_students           Int?
   max_staff              Int?
   max_rooms              Int?
-  allows_installment     Boolean   @default(false)
-  allows_automated_email Boolean   @default(false)
-  allows_qr_attendance   Boolean   @default(false)
-  allows_erapor          Boolean   @default(false)
-  allows_audit_trail     Boolean   @default(false)
-  discount_6_months      Int       @default(10)
+  allows_installment        Boolean   @default(false)
+  allows_automated_email    Boolean   @default(false)
+  allows_broadcast_email    Boolean   @default(false)
+  allows_qr_attendance      Boolean   @default(false)
+  allows_erapor             Boolean   @default(false)
+  allows_quizzes            Boolean   @default(false)
+  allows_learning_materials Boolean   @default(true)
+  allows_audit_trail        Boolean   @default(false)
+  max_learning_materials    Int?
+  max_installment_terms     Int?
+  discount_6_months         Int       @default(10)
   discount_12_months     Int       @default(17)
   additional_features    String[]  @default([])
   is_active              Boolean   @default(true)

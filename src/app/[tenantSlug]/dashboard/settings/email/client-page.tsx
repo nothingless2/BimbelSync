@@ -153,6 +153,8 @@ export default function EmailSettingsClientPage({
   tenantSlug,
   academyName,
   planName,
+  canBroadcastEmail,
+  broadcastRequiredPlan,
   adminEmail,
   activeStudentCount,
   initialConfig,
@@ -160,13 +162,15 @@ export default function EmailSettingsClientPage({
   tenantSlug: string;
   academyName: string;
   planName: string;
+  canBroadcastEmail: boolean;
+  broadcastRequiredPlan?: string;
   adminEmail: string;
   activeStudentCount: number;
   initialConfig: InitialConfig;
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"smtp" | "broadcast">("smtp");
-  const isPro = (planName || "").trim().toLowerCase() === "pro";
+  const isPro = canBroadcastEmail;
 
   // Form State
   const [host, setHost] = useState(initialConfig.host);
@@ -820,8 +824,12 @@ export default function EmailSettingsClientPage({
           {!isPro ? (
             <FeatureLockBanner
               title="Broadcast Pengumuman Massal via Email"
-              description="Fitur broadcast email massal ke seluruh siswa dan wali murid hanya tersedia pada paket Pro."
-              requiredPlan="Pro"
+              description={
+                broadcastRequiredPlan
+                  ? `Fitur broadcast email massal ke seluruh siswa aktif tersedia pada paket ${broadcastRequiredPlan}.`
+                  : "Fitur broadcast email massal ke seluruh siswa aktif tidak aktif pada paket Anda saat ini."
+              }
+              requiredPlan={broadcastRequiredPlan}
               tenantSlug={tenantSlug}
               currentPlanName={planName}
             />

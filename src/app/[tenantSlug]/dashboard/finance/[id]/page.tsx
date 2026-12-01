@@ -60,7 +60,7 @@ export default async function InvoiceDetailPage({
   const canSplitInstallments = installmentAccess.allowed;
 
   const sub = await getAcademySubscription(session.academy_id);
-  const maxTerms = sub ? getMaxInstallmentTerms(sub.planName) : null;
+  const maxTerms = sub ? getMaxInstallmentTerms(sub.plan) : null;
 
   const { getTenantSmtpConfig } = await import("@/lib/tenant-mailer");
   const smtpData = await getTenantSmtpConfig(session.academy_id);

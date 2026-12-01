@@ -55,8 +55,8 @@ export default async function MaterialsPage({ params }: { params: Promise<{ tena
         </div>
         <FeatureLockBanner
           title="Pengelolaan Materi Pembelajaran"
-          description={access.reason || "Pengelolaan dan pembagian materi pembelajaran tersedia mulai dari paket Growth."}
-          requiredPlan="Growth"
+          description={access.reason || "Pengelolaan dan pembagian materi pembelajaran tidak aktif pada paket Anda saat ini."}
+          requiredPlan={access.requiredPlan}
           tenantSlug={tenantSlug}
           currentPlanName={access.planName}
         />
@@ -69,8 +69,8 @@ export default async function MaterialsPage({ params }: { params: Promise<{ tena
       {!access.allowed && (
         <FeatureLockBanner
           title="Materi Pembelajaran (Mode Baca Saja)"
-          description="Paket Anda saat ini adalah Starter. Anda tetap dapat membaca dan mengunduh materi historis yang sudah ada, namun penambahan materi baru dinonaktifkan."
-          requiredPlan="Growth"
+          description={`Paket Anda saat ini adalah ${access.planName}. Anda tetap dapat membaca dan mengunduh materi historis yang sudah ada, namun penambahan materi baru dinonaktifkan.`}
+          requiredPlan={access.requiredPlan}
           tenantSlug={tenantSlug}
           currentPlanName={access.planName}
           readOnlyNotice={true}

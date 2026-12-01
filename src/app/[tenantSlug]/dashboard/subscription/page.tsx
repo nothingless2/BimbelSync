@@ -29,6 +29,16 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ t
     redirect(`/${tenantSlug}/login`);
   }
 
+  const nextPlan = await prisma.plan.findFirst({
+    where: {
+      deleted_at: null,
+      is_active: true,
+      price: { gt: academy.plan.price },
+    },
+    orderBy: { price: "asc" },
+    select: { name: true },
+  });
+
   // Format data untuk client page
   const data = {
     id: academy.id,
@@ -39,6 +49,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ t
       name: academy.plan.name,
       price: academy.plan.price,
     },
+    nextUpgradePlanName: nextPlan?.name || null,
     invoices: academy.platform_invoices.map(inv => ({
       id: inv.id,
       amount: inv.amount,

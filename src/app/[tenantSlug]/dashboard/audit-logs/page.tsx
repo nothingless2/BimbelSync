@@ -54,8 +54,8 @@ export default async function AuditLogsPage({
 
         <FeatureLockBanner
           title="Audit Trail Keamanan Tingkat Lanjut"
-          description={access.reason || "Fitur riwayat aktivitas dan mutasi data tingkat lanjut hanya tersedia pada paket Pro."}
-          requiredPlan="Pro"
+          description={access.reason || "Fitur riwayat aktivitas dan mutasi data tingkat lanjut tidak aktif pada paket Anda."}
+          requiredPlan={access.requiredPlan}
           tenantSlug={tenantSlug}
           currentPlanName={access.planName}
         />

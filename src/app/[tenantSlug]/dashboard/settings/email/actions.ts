@@ -225,10 +225,10 @@ export async function broadcastAnnouncementEmailAction({
     return { error: "Akademi tidak ditemukan." };
   }
 
-  const planName = (academy.plan?.name || "").trim().toLowerCase();
-  const isPro = planName === "pro" || !!academy.plan?.allows_audit_trail;
-  if (!isPro) {
-    return { error: "Fitur broadcast pengumuman massal via email hanya tersedia pada paket Pro." };
+  const { assertFeatureAccess } = await import("@/lib/subscription");
+  const broadcastGuard = await assertFeatureAccess(session.academy_id, "broadcast_email");
+  if (!broadcastGuard.allowed) {
+    return { error: broadcastGuard.error };
   }
 
   if (!academy.is_smtp_active || !academy.smtp_host || !academy.smtp_user || !academy.smtp_pass) {

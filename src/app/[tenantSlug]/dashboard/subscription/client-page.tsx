@@ -25,6 +25,7 @@ interface Props {
       name: string;
       price: number;
     };
+    nextUpgradePlanName: string | null;
     invoices: InvoiceItem[];
   };
   tenantSlug: string;
@@ -95,22 +96,17 @@ export default function SubscriptionClientPage({ academy, tenantSlug }: Props) {
                 </div>
               </div>
 
-              {academy.plan.name.trim().toLowerCase() !== "pro" && (() => {
-                const currentLower = academy.plan.name.trim().toLowerCase();
-                const nextPlan =
-                  currentLower === "lite" ? "Starter" : currentLower === "starter" ? "Growth" : "Pro";
-                return (
-                  <a
-                    href={`https://wa.me/6285173392350?text=${encodeURIComponent(`Halo tim BimbelSync, saya ingin upgrade ke paket ${nextPlan.toLowerCase()}` + (tenantSlug ? ` (Akademi: ${tenantSlug})` : ""))}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-xs font-semibold transition-colors shadow-sm cursor-pointer w-fit"
-                  >
-                    <span>Upgrade ke Paket {nextPlan}</span>
-                    <ArrowRight size={14} />
-                  </a>
-                );
-              })()}
+              {academy.nextUpgradePlanName && (
+                <a
+                  href={`https://wa.me/6285173392350?text=${encodeURIComponent(`Halo tim BimbelSync, saya ingin upgrade ke paket ${academy.nextUpgradePlanName.toLowerCase()}` + (tenantSlug ? ` (Akademi: ${tenantSlug})` : ""))}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-xs font-semibold transition-colors shadow-sm cursor-pointer w-fit"
+                >
+                  <span>Upgrade ke Paket {academy.nextUpgradePlanName}</span>
+                  <ArrowRight size={14} />
+                </a>
+              )}
             </div>
 
             {/* Metadata: Status & Masa Berlaku */}

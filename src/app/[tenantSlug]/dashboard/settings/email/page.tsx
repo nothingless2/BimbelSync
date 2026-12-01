@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { decrypt } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { isFeatureAllowedByPlan } from "@/lib/subscription";
+import { isFeatureAllowedByPlan, findRequiredPlanNameForFeature } from "@/lib/subscription";
 import { FeatureLockBanner } from "@/components/feature-lock-banner";
 import EmailSettingsClientPage from "./client-page";
 
@@ -36,8 +36,9 @@ export default async function EmailSettingsPage({
     redirect(`/${tenantSlug}/login`);
   }
 
-  // Feature Gating: Jika paket tidak mengizinkan automated_email (Starter), tampilkan banner upgrade ke Growth
+  // Feature Gating: Jika paket tidak mengizinkan automated_email, tampilkan banner upgrade dinamis
   if (!isFeatureAllowedByPlan(academy.plan, "automated_email")) {
+    const requiredPlan = await findRequiredPlanNameForFeature("automated_email");
     return (
       <div className="space-y-6 max-w-5xl mx-auto">
         <div>
@@ -51,14 +52,23 @@ export default async function EmailSettingsPage({
 
         <FeatureLockBanner
           title="Layanan Custom SMTP & Notifikasi Email Otomatis"
-          description="Kirim email tagihan dan pengumuman otomatis ke siswa dengan server SMTP kustom di paket Growth."
-          requiredPlan="Growth"
+          description={
+            requiredPlan
+              ? `Kirim email tagihan dan pengumuman otomatis ke siswa dengan server SMTP kustom mulai dari paket ${requiredPlan}.`
+              : "Layanan Custom SMTP & Notifikasi Email Otomatis tidak aktif pada paket Anda saat ini."
+          }
+          requiredPlan={requiredPlan}
           tenantSlug={tenantSlug}
           currentPlanName={academy.plan.name}
         />
       </div>
     );
   }
+
+  const canBroadcastEmail = isFeatureAllowedByPlan(academy.plan, "broadcast_email");
+  const broadcastRequiredPlan = canBroadcastEmail
+    ? undefined
+    : await findRequiredPlanNameForFeature("broadcast_email");
 
   const adminEmail = academy.staff?.[0]?.email || "";
 
@@ -87,6 +97,8 @@ export default async function EmailSettingsPage({
       tenantSlug={tenantSlug}
       academyName={academy.name}
       planName={academy.plan.name}
+      canBroadcastEmail={canBroadcastEmail}
+      broadcastRequiredPlan={broadcastRequiredPlan}
       adminEmail={adminEmail}
       activeStudentCount={activeStudentCount}
       initialConfig={initialConfig}

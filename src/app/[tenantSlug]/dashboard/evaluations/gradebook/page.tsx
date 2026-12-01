@@ -108,8 +108,8 @@ export default async function GradebookPage({ params, searchParams }: any) {
         </div>
         <FeatureLockBanner
           title="Gradebook & Rekap Nilai Akhir"
-          description={access.reason || "Fitur rekap nilai akhir dan e-rapor siswa hanya tersedia pada paket Pro."}
-          requiredPlan="Pro"
+          description={access.reason || "Fitur rekap nilai akhir dan e-rapor siswa tidak aktif pada paket Anda saat ini."}
+          requiredPlan={access.requiredPlan}
           tenantSlug={tenantSlug}
           currentPlanName={access.planName}
         />

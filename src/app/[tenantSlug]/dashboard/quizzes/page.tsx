@@ -37,9 +37,9 @@ export default async function QuizzesPage({ params }: { params: Promise<{ tenant
           title="Kuis & Latihan Soal Online"
           description={
             access.reason ||
-            "Fitur Kuis & Latihan Soal Online tersedia mulai dari paket Starter, Growth, dan Pro."
+            "Fitur Kuis & Latihan Soal Online tidak aktif pada paket Anda saat ini."
           }
-          requiredPlan="Starter"
+          requiredPlan={access.requiredPlan}
           tenantSlug={tenantSlug}
           currentPlanName={access.planName}
         />

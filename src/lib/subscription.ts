@@ -11,6 +11,7 @@ export type FeatureKey =
   | "installment"
   | "audit_trail"
   | "automated_email"
+  | "broadcast_email"
   | "learning_materials"
   | "quizzes";
 
@@ -34,71 +35,136 @@ export interface FeatureAccessResult {
   allowed: boolean;
   reason?: string;
   planName: string;
+  requiredPlan?: string;
   upgradeUrl?: string;
 }
 
 /**
- * Batas maksimal termin cicilan berdasarkan paket:
- * - Starter: 0 (tidak mendukung cicilan)
- * - Growth: 3 (maksimal 3 termin)
- * - Pro: null (tanpa batas termin / unlimited)
+ * Batas maksimal termin cicilan berdasarkan konfigurasi paket di database.
+ * - Jika `allows_installment` false -> 0
+ * - Jika `max_installment_terms` null -> null (Unlimited)
+ * - Jika angka >= 1 -> batas termin tersebut
  */
-export function getMaxInstallmentTerms(planName: string): number | null {
-  const name = planName.trim().toLowerCase();
-  if (name === "lite" || name === "starter") return 0;
+export function getMaxInstallmentTerms(
+  planOrName:
+    | {
+        name?: string | null;
+        allows_installment?: boolean | null;
+        max_installment_terms?: number | null;
+      }
+    | string
+): number | null {
+  if (typeof planOrName === "string") {
+    const name = planOrName.trim().toLowerCase();
+    if (name === "lite" || name === "starter") return 0;
+    if (name === "growth") return 3;
+    return null;
+  }
+
+  if (!planOrName.allows_installment) {
+    return 0;
+  }
+
+  if (planOrName.max_installment_terms === null) {
+    return null;
+  }
+
+  if (
+    typeof planOrName.max_installment_terms === "number" &&
+    !Number.isNaN(planOrName.max_installment_terms) &&
+    planOrName.max_installment_terms > 0
+  ) {
+    return planOrName.max_installment_terms;
+  }
+
+  const name = (planOrName.name || "").trim().toLowerCase();
   if (name === "growth") return 3;
-  return null; // Pro unlimited
+  return null;
 }
 
 /**
- * Batas maksimal materi belajar berdasarkan paket:
- * - Lite: 10 modul
- * - Starter: 25 modul (kuota dasar)
- * - Growth: 50 modul (kuota menengah)
- * - Pro: null (tanpa batas / unlimited)
+ * Batas maksimal materi belajar berdasarkan konfigurasi paket di database.
+ * - Jika `allows_learning_materials` false -> 0
+ * - Jika `max_learning_materials` null -> null (Unlimited)
+ * - Jika angka >= 0 -> batas modul tersebut
  */
-export function getMaxLearningMaterials(planName: string): number | null {
-  const name = planName.trim().toLowerCase();
+export function getMaxLearningMaterials(
+  planOrName:
+    | {
+        name?: string | null;
+        allows_learning_materials?: boolean | null;
+        max_learning_materials?: number | null;
+      }
+    | string
+): number | null {
+  if (typeof planOrName === "string") {
+    const name = planOrName.trim().toLowerCase();
+    if (name === "lite") return 10;
+    if (name === "starter") return 25;
+    if (name === "growth") return 50;
+    return null;
+  }
+
+  if (planOrName.allows_learning_materials === false) {
+    return 0;
+  }
+
+  if (planOrName.max_learning_materials === null) {
+    return null;
+  }
+
+  if (
+    typeof planOrName.max_learning_materials === "number" &&
+    !Number.isNaN(planOrName.max_learning_materials) &&
+    planOrName.max_learning_materials >= 0
+  ) {
+    return planOrName.max_learning_materials;
+  }
+
+  const name = (planOrName.name || "").trim().toLowerCase();
   if (name === "lite") return 10;
   if (name === "starter") return 25;
   if (name === "growth") return 50;
-  return null; // Pro unlimited
+  return null;
 }
 
 /**
  * Pesan human-readable untuk setiap fitur saat terkunci.
  */
-export function getFeatureLockMessage(feature: FeatureKey, planName: string): string {
+export function getFeatureLockMessage(
+  feature: FeatureKey,
+  planName: string,
+  requiredPlanName?: string
+): string {
+  const upgradeHint = requiredPlanName
+    ? `Silakan upgrade ke paket ${requiredPlanName}.`
+    : "Silakan upgrade ke paket yang mendukung fitur ini.";
+
   switch (feature) {
     case "qr_attendance":
-      return `Fitur Absensi QR Dinamis hanya tersedia pada paket Growth dan Pro. Paket Anda saat ini (${planName}) menggunakan absensi manual.`;
+      return `Fitur Absensi QR Dinamis tidak aktif pada paket Anda saat ini (${planName}). ${upgradeHint}`;
     case "erapor":
-      return `Fitur E-Rapor & Evaluasi Siswa tersedia untuk semua paket agar mudah dalam menilai siswa.`;
+      return `Fitur E-Rapor & Evaluasi Siswa tidak aktif pada paket Anda saat ini (${planName}). ${upgradeHint}`;
     case "installment":
-      return `Fitur Pemecahan Tagihan Cicilan hanya tersedia pada paket Growth (maks. 3 termin) dan Pro. Paket Anda saat ini (${planName}) hanya mendukung pembayaran lunas penuh.`;
+      return `Fitur Pemecahan Tagihan Cicilan tidak aktif pada paket Anda saat ini (${planName}). ${upgradeHint}`;
     case "audit_trail":
-      return `Fitur Audit Trail Keamanan hanya tersedia pada paket Pro. Paket Anda saat ini (${planName}) belum mencakup riwayat log audit.`;
+      return `Fitur Audit Trail Keamanan tidak aktif pada paket Anda saat ini (${planName}). ${upgradeHint}`;
     case "automated_email":
-      return `Fitur Pengingat Email Otomatis tersedia pada paket Growth dan Pro. Paket Anda saat ini (${planName}) belum mendukung pengiriman email otomatis.`;
+      return `Fitur Pengingat Email Otomatis & Custom SMTP tidak aktif pada paket Anda saat ini (${planName}). ${upgradeHint}`;
+    case "broadcast_email":
+      return `Fitur Broadcast Pengumuman Massal via Email tidak aktif pada paket Anda saat ini (${planName}). ${upgradeHint}`;
     case "learning_materials":
-      return `Fitur Pengelolaan Materi Pembelajaran tersedia untuk semua paket (maksimal 10 modul di Lite, 25 modul di Starter, 50 modul di Growth, unlimited di Pro).`;
+      return `Fitur Pengelolaan Materi Pembelajaran tidak aktif pada paket Anda saat ini (${planName}). ${upgradeHint}`;
     case "quizzes":
-      return `Fitur Kuis & Latihan Soal Online tersedia mulai dari paket Starter, Growth, dan Pro. Paket Anda saat ini (${planName}) belum mencakup fitur kuis online.`;
+      return `Fitur Kuis & Latihan Soal Online tidak aktif pada paket Anda saat ini (${planName}). ${upgradeHint}`;
     default:
-      return `Fitur ini tidak tersedia pada paket ${planName}. Silakan upgrade paket Anda.`;
+      return `Fitur ini tidak tersedia pada paket ${planName}. ${upgradeHint}`;
   }
 }
 
 /**
  * Evaluasi murni apakah objek Plan mengizinkan fitur tertentu.
- * Menggunakan field aktual yang tersedia pada model Plan di schema.prisma:
- * - allows_qr_attendance
- * - allows_erapor: dibuka untuk semua paket agar tutor & admin mudah menilai siswa.
- * - allows_installment: Lite & Starter tidak boleh; Growth (maks. 3 termin) dan Pro (unlimited) boleh.
- * - allows_audit_trail: hanya untuk paket Pro.
- * - allows_automated_email
- * - learning_materials: Lite hingga 10 modul; Starter 25 modul; Growth 50 modul; Pro unlimited.
- * - quizzes: Lite terkunci penuh; Starter, Growth, dan Pro diizinkan.
+ * 100% membaca flag konfigurasi dari database tanpa hardcode nama paket.
  */
 export function isFeatureAllowedByPlan(
   plan: {
@@ -107,34 +173,50 @@ export function isFeatureAllowedByPlan(
     allows_installment?: boolean | null;
     allows_audit_trail?: boolean | null;
     allows_automated_email?: boolean | null;
+    allows_broadcast_email?: boolean | null;
+    allows_learning_materials?: boolean | null;
+    allows_quizzes?: boolean | null;
     name: string;
     additional_features?: string[];
   },
   feature: FeatureKey
 ): boolean {
-  const planName = (plan.name || "").trim().toLowerCase();
   switch (feature) {
     case "qr_attendance":
       return !!plan.allows_qr_attendance;
     case "erapor":
-      // E-Rapor & evaluasi nilai dibuka untuk semua paket agar mudah menilai siswa
-      return true;
+      return !!plan.allows_erapor;
     case "installment":
-      // Growth dan Pro mengizinkan fitur cicilan (Lite & Starter tetap terkunci)
-      return !!plan.allows_installment || planName === "growth" || planName === "pro";
+      return !!plan.allows_installment;
     case "audit_trail":
-      return !!plan.allows_audit_trail && planName === "pro";
+      return !!plan.allows_audit_trail;
     case "automated_email":
       return !!plan.allows_automated_email;
+    case "broadcast_email":
+      return !!plan.allows_broadcast_email;
     case "learning_materials":
-      // Seluruh paket diizinkan; dibatasi kuota modul (10 Lite, 25 Starter, 50 Growth, unlimited Pro) di level action
-      return true;
+      return plan.allows_learning_materials !== false;
     case "quizzes":
-      // Dikunci penuh pada paket Lite; tersedia mulai Starter ke atas
-      return planName !== "lite";
+      return !!plan.allows_quizzes;
     default:
       return false;
   }
+}
+
+/**
+ * Mencari paket aktif termurah di database yang mengaktifkan fitur tertentu
+ * agar banner upgrade selalu sinkron dengan konfigurasi Superadmin.
+ */
+export async function findRequiredPlanNameForFeature(
+  feature: FeatureKey
+): Promise<string | undefined> {
+  const activePlans = await prisma.plan.findMany({
+    where: { deleted_at: null, is_active: true },
+    orderBy: { price: "asc" },
+  });
+
+  const matching = activePlans.find((plan) => isFeatureAllowedByPlan(plan, feature));
+  return matching?.name;
 }
 
 /**
@@ -265,10 +347,12 @@ export async function checkFeatureAccess(
   const isAllowed = isFeatureAllowedByPlan(sub.plan, feature);
 
   if (!isAllowed) {
+    const requiredPlan = await findRequiredPlanNameForFeature(feature);
     return {
       allowed: false,
-      reason: getFeatureLockMessage(feature, sub.planName),
+      reason: getFeatureLockMessage(feature, sub.planName, requiredPlan),
       planName: sub.planName,
+      requiredPlan,
       upgradeUrl: `/${sub.tenantSlug}/dashboard/subscription`,
     };
   }
@@ -390,27 +474,22 @@ export function getPlanResourceLimit(
   else if (resource === "staff") rawValue = plan.max_staff;
   else if (resource === "rooms") rawValue = plan.max_rooms;
 
-  // 1. Jika nilai adalah bilangan bulat / angka non-negatif yang valid (termasuk angka 0)
+  // 1. Angka non-negatif valid (>= 0): digunakan sebagai batas kuota aktual (termasuk angka 0)
   if (typeof rawValue === "number" && !Number.isNaN(rawValue) && rawValue >= 0) {
     return rawValue;
   }
 
-  // 2. Untuk paket standar (Lite, Starter, Growth, Pro):
-  // Nilai null, undefined, negatif, atau NaN TIDAK BOLEH menjadi unlimited!
-  // Harus selalu menggunakan batas kuota kanonikal paket standar tersebut.
-  if (isStandardPlan) {
-    return CANONICAL_PLAN_LIMITS[planName as "lite" | "starter" | "growth" | "pro"][resource];
-  }
-
-  // 3. Untuk paket custom / non-standar:
-  // Hanya nilai NULL eksplisit dari database yang diakui sebagai kuota UNLIMITED.
+  // 2. Nilai NULL eksplisit dari database berarti UNLIMITED (dapat diaktifkan untuk paket mana saja lewat Superadmin)
   if (rawValue === null) {
     return null;
   }
 
-  // 4. Fail-closed untuk paket custom (undefined, angka negatif, NaN, atau nilai tidak valid lainnya):
-  // Field yang tidak disediakan (undefined) atau tidak valid TIDAK BOLEH dianggap unlimited.
-  // Gunakan batas 0 (Fail-Closed) agar sumber daya terkunci aman dan mencegah over-allocation tak disengaja.
+  // 3. Jika field tidak disediakan (undefined) atau nilai negatif/NaN:
+  // Jangan fail-open menjadi unlimited; fallback ke batas kanonikal tier standar atau fail-closed 0.
+  if (isStandardPlan) {
+    return CANONICAL_PLAN_LIMITS[planName as "lite" | "starter" | "growth" | "pro"][resource];
+  }
+
   return 0;
 }
 
