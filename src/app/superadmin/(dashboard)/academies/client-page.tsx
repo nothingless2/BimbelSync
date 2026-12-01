@@ -84,7 +84,9 @@ export default function AcademiesClientPage({ academies, plans }: { academies: a
           </div>
           <h3 className="text-3xl font-bold text-slate-800 dark:text-white">
             {new Intl.NumberFormat("id-ID", { notation: "compact", style: "currency", currency: "IDR" }).format(
-              academies.filter(a => a.subscription_status === "ACTIVE").reduce((sum, a) => sum + a.plan.price, 0)
+              academies
+                .filter(a => a.subscription_status === "ACTIVE")
+                .reduce((sum, a) => sum + (a.effectiveMonthlyMRR ?? a.plan.price), 0)
             )}
           </h3>
           <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 mt-2 flex items-center gap-1"><ArrowUpRight size={12} /> dari akademi aktif</p>

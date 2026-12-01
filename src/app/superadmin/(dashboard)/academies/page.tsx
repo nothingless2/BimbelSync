@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { decrypt } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { validateSearchQuery } from "@/lib/search-validation";
+import { calculateEffectiveAcademyMRR } from "@/lib/pricing";
 
 export default async function AcademiesPage({
   searchParams,
@@ -36,6 +37,16 @@ export default async function AcademiesPage({
         where: whereClause,
         include: {
           plan: true,
+          platform_invoices: {
+            where: { payment_status: { not: "VOID" } },
+            select: {
+              amount: true,
+              duration_months: true,
+              payment_status: true,
+              billing_period: true,
+              paid_at: true,
+            },
+          },
           _count: { select: { students: true, staff: true } },
         },
         orderBy: { name: "asc" },
@@ -84,7 +95,12 @@ export default async function AcademiesPage({
       });
     }
 
-    return <AcademiesClientPage academies={academies} plans={plans} />;
+    const academiesWithMRR = academies.map(({ platform_invoices, ...academy }) => ({
+      ...academy,
+      effectiveMonthlyMRR: calculateEffectiveAcademyMRR(academy.plan.price, platform_invoices),
+    }));
+
+    return <AcademiesClientPage academies={academiesWithMRR} plans={plans} />;
   } catch (error) {
     console.error("Error fetching academies:", error);
     // Generic error fallback

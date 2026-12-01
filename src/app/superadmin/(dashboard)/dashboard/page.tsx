@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { decrypt } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import DashboardClientPage from "./client-page";
+import { calculateEffectiveAcademyMRR, getInvoiceMonthlyAmount } from "@/lib/pricing";
 
 export default async function SuperadminDashboard() {
   const cookieStore = await cookies();
@@ -72,9 +73,20 @@ export default async function SuperadminDashboard() {
     const suspendedAcademies = allAcademies.filter((a) => a.subscription_status === "SUSPENDED");
     const expiredTrialAcademies = allAcademies.filter((a) => a.subscription_status === "EXPIRED_TRIAL");
 
-    const currentMRR = activeAcademies.reduce((acc, a) => acc + a.plan.price, 0);
+    // Proyeksi MRR aktual berdasarkan harga & durasi paket yang benar-benar dibeli tiap akademi aktif
+    const invoicesByAcademy = new Map<string, typeof invoices>();
+    for (const inv of invoices) {
+      const list = invoicesByAcademy.get(inv.academy_id) ?? [];
+      list.push(inv);
+      invoicesByAcademy.set(inv.academy_id, list);
+    }
 
-    // Hitung MRR bulan lalu: akademi yang aktif pada bulan sebelumnya (estimasi dari invoice PAID)
+    const currentMRR = activeAcademies.reduce(
+      (acc, a) => acc + calculateEffectiveAcademyMRR(a.plan.price, invoicesByAcademy.get(a.id) ?? []),
+      0
+    );
+
+    // Hitung MRR bulan lalu: akademi yang aktif pada bulan sebelumnya (estimasi dari invoice PAID ternormalisasi bulanan)
     const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
     const lastMonthPaidInvoices = invoices.filter(
@@ -84,7 +96,7 @@ export default async function SuperadminDashboard() {
         new Date(i.paid_at) >= lastMonthStart &&
         new Date(i.paid_at) <= lastMonthEnd
     );
-    const recentMRR = lastMonthPaidInvoices.reduce((acc, i) => acc + i.amount, 0);
+    const recentMRR = lastMonthPaidInvoices.reduce((acc, i) => acc + getInvoiceMonthlyAmount(i), 0);
 
     const totalRevenue = invoices
       .filter((i) => i.payment_status === "PAID")

@@ -65,3 +65,53 @@ export function calculatePlanPrice(
     badge: null,
   };
 }
+
+export interface InvoiceForMRR {
+  amount: number;
+  duration_months?: number | null;
+  payment_status: string;
+  billing_period: Date | string;
+  paid_at?: Date | string | null;
+  due_date?: Date | string;
+}
+
+/**
+ * Mengonversi total nominal invoice menjadi nilai berulang bulanan (MRR)
+ * dengan membagi nominal terhadap durasi bulan langganan.
+ */
+export function getInvoiceMonthlyAmount(
+  invoice: Pick<InvoiceForMRR, "amount" | "duration_months">
+): number {
+  const duration = Math.max(1, invoice.duration_months || 1);
+  return Math.round(invoice.amount / duration);
+}
+
+/**
+ * Menghitung proyeksi MRR bulanan untuk satu akademi berdasarkan invoice yang
+ * benar-benar dibeli (prioritas: invoice PAID terbaru -> invoice non-VOID terbaru -> tarif plan saat ini).
+ */
+export function calculateEffectiveAcademyMRR(
+  fallbackPlanPrice: number,
+  invoices: InvoiceForMRR[]
+): number {
+  const validInvoices = invoices.filter((inv) => inv.payment_status !== "VOID");
+  if (validInvoices.length === 0) {
+    return fallbackPlanPrice || 0;
+  }
+
+  const sortLatest = (a: InvoiceForMRR, b: InvoiceForMRR) => {
+    const periodDiff = new Date(b.billing_period).getTime() - new Date(a.billing_period).getTime();
+    if (periodDiff !== 0) return periodDiff;
+    const paidA = a.paid_at ? new Date(a.paid_at).getTime() : 0;
+    const paidB = b.paid_at ? new Date(b.paid_at).getTime() : 0;
+    return paidB - paidA;
+  };
+
+  const paidInvoices = validInvoices.filter((inv) => inv.payment_status === "PAID").sort(sortLatest);
+  if (paidInvoices.length > 0) {
+    return getInvoiceMonthlyAmount(paidInvoices[0]);
+  }
+
+  const pendingInvoices = [...validInvoices].sort(sortLatest);
+  return getInvoiceMonthlyAmount(pendingInvoices[0]);
+}
