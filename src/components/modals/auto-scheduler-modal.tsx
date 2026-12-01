@@ -11,9 +11,10 @@ interface Props {
   programs: Program[];
   staffs: { id: string; name: string | null; email: string; role?: string }[];
   rooms: { id: string; name: string; capacity: number }[];
+  scheduleCounts?: Record<string, number>;
 }
 
-export function AutoSchedulerModal({ programs, staffs, rooms }: Props) {
+export function AutoSchedulerModal({ programs, staffs, rooms, scheduleCounts = {} }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -38,6 +39,11 @@ export function AutoSchedulerModal({ programs, staffs, rooms }: Props) {
   };
 
   const selectedProgram = programs.find(p => p.id === selectedProgramId);
+  const usedMeetingsCount = selectedProgram ? (scheduleCounts[selectedProgram.id] ?? 0) : 0;
+  const isQuotaFull = Boolean(selectedProgram?.total_meetings && usedMeetingsCount >= selectedProgram.total_meetings);
+  const remainingMeetingsCount = selectedProgram?.total_meetings
+    ? Math.max(0, selectedProgram.total_meetings - usedMeetingsCount)
+    : 0;
 
   const handleOpen = () => {
     setIsOpen(true);
@@ -147,16 +153,40 @@ export function AutoSchedulerModal({ programs, staffs, rooms }: Props) {
                   placeholder="-- Pilih Program --"
                   value={selectedProgramId}
                   onChange={setSelectedProgramId}
-                  options={programs.map(p => ({
-                    value: p.id,
-                    label: `${p.name} ${p.total_meetings ? `(${p.total_meetings} Pertemuan)` : '(Tak Terbatas)'}`
-                  }))}
+                  options={programs.map(p => {
+                    const used = scheduleCounts[p.id] ?? 0;
+                    const limit = p.total_meetings;
+                    const isFull = Boolean(limit && used >= limit);
+                    return {
+                      value: p.id,
+                      label: limit
+                        ? `${p.name} (${used}/${limit} Pertemuan${isFull ? ' • Penuh' : ''})`
+                        : `${p.name} (Tak Terbatas)`
+                    };
+                  })}
                 />
               </div>
 
               {selectedProgram && !selectedProgram.total_meetings && (
                 <div className="bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 p-3 rounded-lg text-sm border border-orange-200 dark:border-orange-900/50">
                   Program ini tidak memiliki batas Total Pertemuan. Silakan ubah pengaturan program terlebih dahulu di menu Master Data.
+                </div>
+              )}
+
+              {selectedProgram && selectedProgram.total_meetings && isQuotaFull && (
+                <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 p-3 rounded-lg text-xs border border-amber-200 dark:border-amber-800/50 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Program <strong>{selectedProgram.name}</strong> sudah mencapai batas maksimal{" "}
+                    <strong>{selectedProgram.total_meetings} pertemuan</strong> ({usedMeetingsCount}/{selectedProgram.total_meetings}). Tidak ada sisa pertemuan untuk di-generate.
+                  </span>
+                </div>
+              )}
+
+              {selectedProgram && selectedProgram.total_meetings && !isQuotaFull && usedMeetingsCount > 0 && (
+                <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 p-3 rounded-lg text-xs border border-blue-200 dark:border-blue-800/50">
+                  Sudah ada <strong>{usedMeetingsCount}</strong> jadwal aktif. Sistem akan men-generate sisa{" "}
+                  <strong>{remainingMeetingsCount}</strong> pertemuan lagi.
                 </div>
               )}
 
@@ -262,8 +292,8 @@ export function AutoSchedulerModal({ programs, staffs, rooms }: Props) {
                 </button>
                 <button
                   type="submit"
-                  disabled={isLoading || (selectedProgram && !selectedProgram.total_meetings) || daysConfig.filter(d => d.enabled).length === 0}
-                  className="mt-4 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2"
+                  disabled={isLoading || isQuotaFull || (selectedProgram && !selectedProgram.total_meetings) || daysConfig.filter(d => d.enabled).length === 0}
+                  className="mt-4 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   {isLoading ? "Memproses..." : "Generate Jadwal"}
                 </button>

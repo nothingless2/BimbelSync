@@ -45,7 +45,11 @@ export default async function AttendancePage({
       },
       room: true,
       tutor: true,
-      attendances: true // Fetch existing attendances
+      attendances: {
+        include: {
+          student: true
+        }
+      }
     }
   });
 
@@ -57,19 +61,21 @@ export default async function AttendancePage({
     );
   }
 
-  // Ambil semua siswa yang terdaftar SAAT jadwal ini berlangsung (Historical Check)
+  // Ambil semua siswa yang terdaftar hingga sesi kelas selesai, termasuk yang berstatus COMPLETED
+  // (siswa yang sudah scan QR selama sesi berlangsung tetap wajib tampil)
   const relevantEnrollments = await prisma.enrollment.findMany({
     where: {
       program_id: schedule.program_id,
       enrolled_date: {
-        lte: schedule.start_time // Hanya siswa yang masuk sebelum atau saat kelas dimulai
+        lte: schedule.end_time
       },
       OR: [
         { status: 'ACTIVE' },
+        { status: 'COMPLETED' },
         { 
           status: 'WITHDRAWN',
           withdrawn_at: {
-            gte: schedule.start_time // Jika sudah keluar, pastikan keluarnya setelah kelas ini selesai/dimulai
+            gte: schedule.start_time
           }
         }
       ],
@@ -88,14 +94,41 @@ export default async function AttendancePage({
   });
 
   // Map students with their existing attendance status if any
-  const studentsData = relevantEnrollments.map(enrollment => {
-    const existingRecord = schedule.attendances.find(a => a.student_id === enrollment.student_id);
-    return {
+  const studentsMap = new Map<
+    string,
+    {
+      student: (typeof relevantEnrollments)[number]["student"];
+      currentStatus: (typeof schedule.attendances)[number]["attendance_status"] | null;
+      isWithdrawn: boolean;
+    }
+  >();
+
+  for (const enrollment of relevantEnrollments) {
+    const existingRecord = schedule.attendances.find(
+      (a) => a.student_id === enrollment.student_id
+    );
+    studentsMap.set(enrollment.student_id, {
       student: enrollment.student,
       currentStatus: existingRecord ? existingRecord.attendance_status : null,
-      isWithdrawn: enrollment.status === 'WITHDRAWN' // Tambahan marker visual jika diperlukan
-    };
-  });
+      isWithdrawn: enrollment.status === 'WITHDRAWN',
+    });
+  }
+
+  // Pastikan siswa yang sudah memiliki record Attendance (mis. hasil scan QR) tetap tampil
+  // meskipun waktu pendaftaran enrollment-nya di luar batas query di atas.
+  for (const att of schedule.attendances) {
+    if (!studentsMap.has(att.student_id) && att.student && att.student.deleted_at === null) {
+      studentsMap.set(att.student_id, {
+        student: att.student,
+        currentStatus: att.attendance_status,
+        isWithdrawn: false,
+      });
+    }
+  }
+
+  const studentsData = Array.from(studentsMap.values()).sort((a, b) =>
+    a.student.full_name.localeCompare(b.student.full_name, 'id')
+  );
 
   const formatDate = (date: Date) => {
     return new Intl.DateTimeFormat('id-ID', { 

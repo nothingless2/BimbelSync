@@ -3,6 +3,7 @@ import { requireStudentSession } from '@/lib/session';
 import { redirect } from 'next/navigation';
 import { CheckCircle2, XCircle, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { checkAndCompleteEnrollment } from '@/lib/enrollment-completion';
 
 export default async function DirectQrScanPage({
   params,
@@ -117,6 +118,7 @@ export default async function DirectQrScanPage({
           where: { id: existingAttendance.id },
           data: { attendance_status: 'PRESENT' }
         });
+        await checkAndCompleteEnrollment(student.id, schedule.program_id);
         isSuccess = true;
         message = 'Status absen berhasil diubah menjadi Hadir.';
       }
@@ -129,6 +131,7 @@ export default async function DirectQrScanPage({
           attendance_status: 'PRESENT'
         }
       });
+      await checkAndCompleteEnrollment(student.id, schedule.program_id);
       isSuccess = true;
       message = 'Absensi berhasil! Kehadiran Anda telah dicatat.';
     }

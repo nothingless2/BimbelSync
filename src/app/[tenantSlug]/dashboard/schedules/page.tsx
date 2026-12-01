@@ -51,7 +51,7 @@ export default async function SchedulesPage({
 
   // Fetch all schedules for this academy with their relations
   // Concurrent fetch for optimum performance
-  const [schedules, programs, rooms, tutors, pendingCount] = await Promise.all([
+  const [schedules, programs, rooms, tutors, pendingCount, scheduleGroups] = await Promise.all([
     prisma.schedule.findMany({
       where: {
         program: { academy_id: session.academy_id },
@@ -93,8 +93,21 @@ export default async function SchedulesPage({
         end_time: { lt: new Date() },
         attendances: { none: {} }
       }
+    }),
+    prisma.schedule.groupBy({
+      by: ['program_id'],
+      where: {
+        program: { academy_id: session.academy_id },
+        status: { not: 'CANCELLED' }
+      },
+      _count: { _all: true }
     })
   ]);
+
+  const scheduleCounts: Record<string, number> = {};
+  for (const g of scheduleGroups) {
+    scheduleCounts[g.program_id] = g._count._all;
+  }
 
   return (
     <div className="space-y-0">
@@ -111,12 +124,14 @@ export default async function SchedulesPage({
             <AutoSchedulerModal 
               programs={programs} 
               rooms={rooms} 
-              staffs={tutors} 
+              staffs={tutors}
+              scheduleCounts={scheduleCounts}
             />
             <AddScheduleModal 
               programs={programs} 
               rooms={rooms} 
-              tutors={tutors} 
+              tutors={tutors}
+              scheduleCounts={scheduleCounts}
             />
           </>
         }

@@ -9,18 +9,33 @@ import { CustomSelect } from "@/components/ui/custom-select";
 export function AddScheduleModal({ 
   programs, 
   rooms, 
-  tutors 
+  tutors,
+  scheduleCounts = {}
 }: { 
   programs: Program[],
   rooms: Room[],
-  tutors: Staff[]
+  tutors: Staff[],
+  scheduleCounts?: Record<string, number>
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   
+  const [selectedProgramId, setSelectedProgramId] = useState("");
   const [startTime, setStartTime] = useState("");
   const [duration, setDuration] = useState("90");
+
+  const selectedProgram = programs.find(p => p.id === selectedProgramId);
+  const usedCount = selectedProgram ? (scheduleCounts[selectedProgram.id] ?? 0) : 0;
+  const isQuotaFull = Boolean(selectedProgram?.total_meetings && usedCount >= selectedProgram.total_meetings);
+
+  const openModal = () => {
+    setErrorMsg(null);
+    setSelectedProgramId("");
+    setStartTime("");
+    setDuration("90");
+    setIsOpen(true);
+  };
 
   const computeEndTime = () => {
     if (!startTime) return "";
@@ -51,7 +66,7 @@ export function AddScheduleModal({
   return (
     <>
       <button
-        onClick={() => setIsOpen(true)}
+        onClick={openModal}
         className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 font-medium shadow-sm transition-colors text-sm"
       >
         <Plus size={16} />
@@ -91,9 +106,28 @@ export function AddScheduleModal({
                   id="program_id"
                   name="program_id"
                   required
+                  value={selectedProgramId}
+                  onChange={setSelectedProgramId}
                   placeholder="Pilih Program..."
-                  options={programs.map((p) => ({ value: p.id, label: p.name }))}
+                  options={programs.map((p) => {
+                    const used = scheduleCounts[p.id] ?? 0;
+                    const limit = p.total_meetings;
+                    const isFull = Boolean(limit && used >= limit);
+                    const quotaInfo = limit
+                      ? ` (${used}/${limit} Pertemuan${isFull ? " • Penuh" : ""})`
+                      : "";
+                    return { value: p.id, label: `${p.name}${quotaInfo}` };
+                  })}
                 />
+                {isQuotaFull && selectedProgram && (
+                  <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 p-3 rounded-xl text-xs border border-amber-200 dark:border-amber-800/50 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      Program <strong>{selectedProgram.name}</strong> sudah mencapai batas maksimal{" "}
+                      <strong>{selectedProgram.total_meetings} pertemuan</strong>. Hapus atau batalkan jadwal lain jika ingin mengganti.
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -192,8 +226,8 @@ export function AddScheduleModal({
                 </button>
                 <button
                   type="submit"
-                  disabled={isLoading}
-                  className="mt-4 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2"
+                  disabled={isLoading || isQuotaFull}
+                  className="mt-4 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   {isLoading ? "Menyimpan..." : "Simpan Jadwal"}
                 </button>

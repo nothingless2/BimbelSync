@@ -218,18 +218,18 @@ export default function AttendanceMonitoringClient({
   const studentStats = useMemo(() => {
     if (!activeProgram) return [];
 
-    // Filter all completed schedules for this program
-    const programPastSchedules = schedules.filter(
-      (s) => s.programId === activeProgram.id && s.isPast && s.status !== "CANCELLED"
+    // Ambil sesi yang sudah selesai atau sedang berlangsung (agar hasil scan QR langsung tampil real-time)
+    const programCompletedOrOngoingSchedules = schedules.filter(
+      (s) => s.programId === activeProgram.id && (s.isPast || s.isOngoing) && s.status !== "CANCELLED"
     );
-    const totalPastSessions = programPastSchedules.length;
+    const totalPastSessions = programCompletedOrOngoingSchedules.filter((s) => s.isPast).length;
 
     return activeProgram.students.map((student) => {
       let present = 0;
       let excused = 0;
       let absent = 0;
 
-      programPastSchedules.forEach((sch) => {
+      programCompletedOrOngoingSchedules.forEach((sch) => {
         const record = sch.attendances.find((a) => a.student_id === student.id);
         if (record) {
           if (record.attendance_status === "PRESENT") present++;
@@ -239,14 +239,15 @@ export default function AttendanceMonitoringClient({
       });
 
       const recordedCount = present + excused + absent;
+      const effectiveSessions = Math.max(totalPastSessions, recordedCount);
       const rate =
-        totalPastSessions > 0
-          ? Math.round((present / totalPastSessions) * 100)
+        effectiveSessions > 0
+          ? Math.round((present / effectiveSessions) * 100)
           : null;
 
       return {
         student,
-        totalPastSessions,
+        totalPastSessions: effectiveSessions,
         present,
         excused,
         absent,

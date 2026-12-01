@@ -5,6 +5,153 @@ import { revalidatePath } from "next/cache";
 import { createAuditLog } from "@/lib/audit";
 import { requireAdminSession } from "@/lib/session";
 
+type ConflictScheduleRecord = {
+  room_id: string;
+  tutor_id: string;
+  start_time: Date;
+  end_time: Date;
+  room: { name: string };
+  tutor: { name: string | null; email: string };
+  program: { name: string };
+};
+
+/**
+ * Format pesan error bentrok ruangan/tutor secara seragam (zona waktu WIB).
+ */
+function formatConflictError(
+  conflict: ConflictScheduleRecord,
+  roomId: string,
+  tutorId: string,
+  includeDate = true
+): string {
+  const isRoomClash = conflict.room_id === roomId;
+  const isTutorClash = conflict.tutor_id === tutorId;
+
+  const timeOpts: Intl.DateTimeFormatOptions = {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+  };
+  const timeStr = `${conflict.start_time.toLocaleTimeString("id-ID", timeOpts)} - ${conflict.end_time.toLocaleTimeString("id-ID", timeOpts)}`;
+  const datePrefix = includeDate
+    ? `tanggal ${conflict.start_time.toLocaleDateString("id-ID", {
+        timeZone: "Asia/Jakarta",
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })} `
+    : "";
+
+  const tutorLabel = conflict.tutor.name || conflict.tutor.email;
+
+  if (isRoomClash && isTutorClash) {
+    return `BENTROK! Ruangan ${conflict.room.name} dan Tutor ${tutorLabel} sudah dipakai untuk ${conflict.program.name} pada ${datePrefix}jam ${timeStr}.`;
+  }
+  if (isRoomClash) {
+    return `BENTROK RUANGAN! Ruang ${conflict.room.name} sudah dipakai untuk program ${conflict.program.name} pada ${datePrefix}jam ${timeStr}.`;
+  }
+  return `BENTROK TUTOR! Tutor ${tutorLabel} sudah mengajar program ${conflict.program.name} di ruang ${conflict.room.name} pada ${datePrefix}jam ${timeStr}.`;
+}
+
+/**
+ * Validasi kepemilikan program, tutor, ruangan serta kuota pertemuan program
+ * agar berlaku seragam untuk pembuatan jadwal manual maupun generate otomatis.
+ */
+async function validateScheduleResourcesAndQuota(
+  academyId: string,
+  programId: string,
+  tutorId: string,
+  roomId: string,
+  requireTotalMeetings: boolean
+) {
+  const [program, tutor, room] = await Promise.all([
+    prisma.program.findFirst({ where: { id: programId, academy_id: academyId, deleted_at: null } }),
+    prisma.staff.findFirst({ where: { id: tutorId, academy_id: academyId, deleted_at: null } }),
+    prisma.room.findFirst({ where: { id: roomId, academy_id: academyId, deleted_at: null } }),
+  ]);
+
+  if (!program || !tutor || !room) {
+    return { error: "Data program, tutor, atau ruangan tidak valid atau sudah dihapus." } as const;
+  }
+
+  if (requireTotalMeetings && (!program.total_meetings || program.total_meetings <= 0)) {
+    return {
+      error: "Program ini tidak memiliki batas Total Pertemuan. Silakan atur Total Pertemuan di menu Program terlebih dahulu.",
+    } as const;
+  }
+
+  let remainingMeetings: number | null = null;
+  if (program.total_meetings && program.total_meetings > 0) {
+    const existingSchedulesCount = await prisma.schedule.count({
+      where: {
+        program_id: programId,
+        status: { not: "CANCELLED" },
+      },
+    });
+
+    remainingMeetings = program.total_meetings - existingSchedulesCount;
+
+    if (remainingMeetings <= 0) {
+      return {
+        error: `Program "${program.name}" sudah mencapai batas maksimal ${program.total_meetings} pertemuan (${existingSchedulesCount}/${program.total_meetings}). Hapus atau batalkan jadwal lain jika ingin mengganti.`,
+      } as const;
+    }
+  }
+
+  return { program, tutor, room, remainingMeetings } as const;
+}
+
+/**
+ * Pemeriksaan bentrok ruangan & tutor terpadu untuk 1 atau banyak slot jadwal sekaligus.
+ */
+async function findScheduleConflicts(
+  academyId: string,
+  roomId: string,
+  tutorId: string,
+  slots: { start_time: Date; end_time: Date }[],
+  excludeScheduleId?: string
+): Promise<ConflictScheduleRecord[]> {
+  if (slots.length === 0) return [];
+
+  const minStart = new Date(Math.min(...slots.map((s) => s.start_time.getTime())));
+  const maxEnd = new Date(Math.max(...slots.map((s) => s.end_time.getTime())));
+
+  const existingSchedules = await prisma.schedule.findMany({
+    where: {
+      ...(excludeScheduleId ? { id: { not: excludeScheduleId } } : {}),
+      status: "SCHEDULED",
+      program: { academy_id: academyId },
+      OR: [{ room_id: roomId }, { tutor_id: tutorId }],
+      AND: [{ start_time: { lt: maxEnd } }, { end_time: { gt: minStart } }],
+    },
+    include: {
+      room: true,
+      tutor: true,
+      program: true,
+    },
+  });
+
+  const conflicts: ConflictScheduleRecord[] = [];
+  for (const slot of slots) {
+    const matched = existingSchedules.find(
+      (ex) => ex.start_time < slot.end_time && ex.end_time > slot.start_time
+    );
+    if (matched) {
+      conflicts.push(matched);
+    }
+  }
+
+  return conflicts;
+}
+
+function revalidateScheduleViews(tenantSlug?: string) {
+  if (!tenantSlug) return;
+  revalidatePath(`/${tenantSlug}/dashboard/schedules`);
+  revalidatePath(`/${tenantSlug}/dashboard/schedules/attendance`);
+  revalidatePath(`/${tenantSlug}/dashboard/master-data/programs`);
+}
+
 export async function createScheduleAction(formData: FormData) {
   const auth = await requireAdminSession();
   if ('error' in auth) return { error: auth.error };
@@ -25,65 +172,36 @@ export async function createScheduleAction(formData: FormData) {
   const startDateTime = new Date(`${dateStr}T${startTimeStr}:00+07:00`);
   const endDateTime = new Date(`${dateStr}T${endTimeStr}:00+07:00`);
 
+  if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+    return { error: "Format tanggal atau waktu tidak valid." };
+  }
+
   if (endDateTime <= startDateTime) {
     return { error: "Waktu selesai harus lebih dari waktu mulai." };
   }
 
   try {
-    // Validasi kepemilikan program, tutor, dan room untuk mencegah manipulasi
-    const [program, tutor, room] = await Promise.all([
-      prisma.program.findFirst({ where: { id: programId, academy_id: session.academy_id, deleted_at: null } }),
-      prisma.staff.findFirst({ where: { id: tutorId, academy_id: session.academy_id, deleted_at: null } }),
-      prisma.room.findFirst({ where: { id: roomId, academy_id: session.academy_id, deleted_at: null } }),
-    ]);
-
-    if (!program || !tutor || !room) {
-      return { error: "Data program, tutor, atau ruangan tidak valid atau sudah dihapus." };
+    const resourceCheck = await validateScheduleResourcesAndQuota(
+      session.academy_id,
+      programId,
+      tutorId,
+      roomId,
+      false
+    );
+    if ("error" in resourceCheck) {
+      return { error: resourceCheck.error };
     }
 
-    // ----------------------------------------------------
-    // ANTI-COLLISION / BENTROK LOGIC
-    // ----------------------------------------------------
-    // Cek apakah ada jadwal aktif yang beririsan waktu pada ruang atau tutor yang sama
-    const overlappingSchedule = await prisma.schedule.findFirst({
-      where: {
-        status: "SCHEDULED", // Hanya pedulikan jadwal yang belum dibatalkan
-        program: {
-          academy_id: session.academy_id
-        },
-        OR: [
-          { room_id: roomId },
-          { tutor_id: tutorId }
-        ],
-        AND: [
-          { start_time: { lt: endDateTime } },
-          { end_time: { gt: startDateTime } }
-        ]
-      },
-      include: {
-        room: true,
-        tutor: true,
-        program: true
-      }
-    });
+    const conflicts = await findScheduleConflicts(
+      session.academy_id,
+      roomId,
+      tutorId,
+      [{ start_time: startDateTime, end_time: endDateTime }]
+    );
 
-    if (overlappingSchedule) {
-      const isRoomClash = overlappingSchedule.room_id === roomId;
-      const isTutorClash = overlappingSchedule.tutor_id === tutorId;
-      
-      const timeStr = `${overlappingSchedule.start_time.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'})} - ${overlappingSchedule.end_time.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'})}`;
-      
-      if (isRoomClash && isTutorClash) {
-        return { error: `BENTROK! Ruangan ${overlappingSchedule.room.name} dan Tutor ${overlappingSchedule.tutor.name} sedang dipakai untuk ${overlappingSchedule.program.name} pada jam ${timeStr}.` };
-      }
-      if (isRoomClash) {
-        return { error: `BENTROK RUANGAN! Ruang ${overlappingSchedule.room.name} sedang dipakai untuk program ${overlappingSchedule.program.name} pada jam ${timeStr}.` };
-      }
-      if (isTutorClash) {
-        return { error: `BENTROK TUTOR! Tutor ${overlappingSchedule.tutor.name || overlappingSchedule.tutor.email} sedang mengajar program ${overlappingSchedule.program.name} di ruang ${overlappingSchedule.room.name} pada jam ${timeStr}.` };
-      }
+    if (conflicts.length > 0) {
+      return { error: formatConflictError(conflicts[0], roomId, tutorId, true) };
     }
-    // ----------------------------------------------------
 
     await prisma.schedule.create({
       data: {
@@ -104,7 +222,7 @@ export async function createScheduleAction(formData: FormData) {
       details: { program_id: programId, tutor_id: tutorId, start_time: startDateTime }
     });
 
-    revalidatePath(`/${session.tenant_slug}/dashboard/schedules`);
+    revalidateScheduleViews(session.tenant_slug);
     return { success: true };
   } catch (error) {
     console.error("Error creating schedule:", error);
@@ -149,6 +267,7 @@ export async function cancelScheduleAction(scheduleId: string, reason: string) {
     });
 
     revalidatePath(`/${session.tenant_slug}/dashboard/schedules`);
+    revalidatePath(`/${session.tenant_slug}/dashboard/schedules/attendance`);
     return { success: true };
   } catch (error) {
     console.error("Error cancelling schedule:", error);
@@ -190,6 +309,7 @@ export async function deleteScheduleAction(scheduleId: string) {
     });
 
     revalidatePath(`/${session.tenant_slug}/dashboard/schedules`);
+    revalidatePath(`/${session.tenant_slug}/dashboard/schedules/attendance`);
     return { success: true };
   } catch (error) {
     console.error("Error deleting schedule:", error);
@@ -265,6 +385,10 @@ export async function rescheduleScheduleAction(formData: FormData) {
   const startDateTime = new Date(`${dateStr}T${startTimeStr}:00+07:00`);
   const endDateTime = new Date(`${dateStr}T${endTimeStr}:00+07:00`);
 
+  if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+    return { error: "Format tanggal atau waktu tidak valid." };
+  }
+
   if (endDateTime <= startDateTime) {
     return { error: "Waktu selesai harus lebih dari waktu mulai." };
   }
@@ -284,49 +408,17 @@ export async function rescheduleScheduleAction(formData: FormData) {
       return { error: "Data ruangan tidak valid atau sudah dihapus." };
     }
 
-    // ----------------------------------------------------
-    // ANTI-COLLISION / BENTROK LOGIC (Excluding current schedule)
-    // ----------------------------------------------------
-    const overlappingSchedule = await prisma.schedule.findFirst({
-      where: {
-        id: { not: scheduleId }, // Kecuali jadwal ini sendiri
-        status: "SCHEDULED",
-        program: {
-          academy_id: session.academy_id
-        },
-        OR: [
-          { room_id: roomId },
-          { tutor_id: existing.tutor_id } // Tutor tetap sama dengan existing
-        ],
-        AND: [
-          { start_time: { lt: endDateTime } },
-          { end_time: { gt: startDateTime } }
-        ]
-      },
-      include: {
-        room: true,
-        tutor: true,
-        program: true
-      }
-    });
+    const conflicts = await findScheduleConflicts(
+      session.academy_id,
+      roomId,
+      existing.tutor_id,
+      [{ start_time: startDateTime, end_time: endDateTime }],
+      scheduleId
+    );
 
-    if (overlappingSchedule) {
-      const isRoomClash = overlappingSchedule.room_id === roomId;
-      const isTutorClash = overlappingSchedule.tutor_id === existing.tutor_id;
-      
-      const timeStr = `${overlappingSchedule.start_time.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'})} - ${overlappingSchedule.end_time.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'})}`;
-      
-      if (isRoomClash && isTutorClash) {
-        return { error: `BENTROK! Ruangan ${overlappingSchedule.room.name} dan Tutor ${overlappingSchedule.tutor.name} sedang dipakai untuk ${overlappingSchedule.program.name} pada jam ${timeStr}.` };
-      }
-      if (isRoomClash) {
-        return { error: `BENTROK RUANGAN! Ruang ${overlappingSchedule.room.name} sedang dipakai untuk program ${overlappingSchedule.program.name} pada jam ${timeStr}.` };
-      }
-      if (isTutorClash) {
-        return { error: `BENTROK TUTOR! Tutor ${overlappingSchedule.tutor.name || overlappingSchedule.tutor.email} sedang mengajar program ${overlappingSchedule.program.name} di ruang ${overlappingSchedule.room.name} pada jam ${timeStr}.` };
-      }
+    if (conflicts.length > 0) {
+      return { error: formatConflictError(conflicts[0], roomId, existing.tutor_id, true) };
     }
-    // ----------------------------------------------------
 
     await prisma.schedule.update({
       where: { id: scheduleId },
@@ -352,7 +444,7 @@ export async function rescheduleScheduleAction(formData: FormData) {
       }
     });
 
-    revalidatePath(`/${session.tenant_slug}/dashboard/schedules`);
+    revalidateScheduleViews(session.tenant_slug);
     return { success: true };
   } catch (error) {
     console.error("Error rescheduling schedule:", error);
@@ -387,60 +479,83 @@ export async function generateSchedulesAction(formData: FormData) {
   const programId = formData.get("program_id") as string;
   const tutorId = formData.get("tutor_id") as string;
   const roomId = formData.get("room_id") as string;
-  const totalMeetingsStr = formData.get("total_meetings") as string;
   const startDateStr = formData.get("start_date") as string;
   const dayConfigsStr = formData.get("day_configs") as string;
 
-  if (!programId || !tutorId || !roomId || !startDateStr || !dayConfigsStr || !totalMeetingsStr) {
+  if (!programId || !tutorId || !roomId || !startDateStr || !dayConfigsStr) {
     return { error: "Semua field wajib diisi." };
   }
 
-  const totalMeetings = parseInt(totalMeetingsStr, 10);
-  const dayConfigs = JSON.parse(dayConfigsStr) as { day: number, startTime: string, endTime: string, duration: string }[];
-
-  if (isNaN(totalMeetings) || totalMeetings <= 0) {
-    return { error: "Total pertemuan tidak valid." };
+  let dayConfigs: { day: number; startTime: string; endTime: string; duration: string }[] = [];
+  try {
+    dayConfigs = JSON.parse(dayConfigsStr);
+  } catch {
+    return { error: "Format pengaturan hari & waktu tidak valid." };
   }
-  
-  if (dayConfigs.length === 0) {
+
+  if (!Array.isArray(dayConfigs) || dayConfigs.length === 0) {
     return { error: "Minimal pilih satu hari rutinan." };
   }
 
+  // Gunakan tengah hari UTC agar pergeseran hari & format YYYY-MM-DD tidak terpengaruh timezone server
+  const currentDate = new Date(`${startDateStr}T12:00:00Z`);
+  if (isNaN(currentDate.getTime())) {
+    return { error: "Format tanggal mulai kelas tidak valid." };
+  }
+
   try {
-    const existingSchedulesCount = await prisma.schedule.count({
-      where: {
-        program_id: programId,
-        status: { not: "CANCELLED" }
-      }
-    });
-
-    const remainingMeetings = totalMeetings - existingSchedulesCount;
-
-    if (remainingMeetings <= 0) {
-      return { error: `Program ini sudah mencapai batas maksimal pertemuan (${totalMeetings}). Tidak dapat meng-generate jadwal baru.` };
+    const resourceCheck = await validateScheduleResourcesAndQuota(
+      session.academy_id,
+      programId,
+      tutorId,
+      roomId,
+      true
+    );
+    if ("error" in resourceCheck) {
+      return { error: resourceCheck.error };
     }
 
-    let schedulesToCreate = [];
-    let currentDate = new Date(startDateStr);
+    const remainingMeetings = resourceCheck.remainingMeetings!;
+
+    const schedulesToCreate: {
+      program_id: string;
+      tutor_id: string;
+      room_id: string;
+      start_time: Date;
+      end_time: Date;
+      status: "SCHEDULED";
+    }[] = [];
     let meetingsGenerated = 0;
-    
+
     // Safety break (max 365 days iteration to avoid infinite loop)
-    let iterations = 0; 
-    
+    let iterations = 0;
+
     while (meetingsGenerated < remainingMeetings && iterations < 365) {
-      const dayOfWeek = currentDate.getDay();
+      const dayOfWeek = currentDate.getUTCDay();
       const dayConfig = dayConfigs.find(d => d.day === dayOfWeek);
-      
+
       if (dayConfig) {
+        if (!dayConfig.startTime || !dayConfig.endTime) {
+          return { error: "Jam mulai dan durasi waktu wajib diisi pada setiap hari yang dipilih." };
+        }
+
         // Cek apakah ini hari libur nasional
         const dateString = currentDate.toISOString().split('T')[0];
         const isHoliday = NATIONAL_HOLIDAYS.includes(dateString);
-        
+
         if (!isHoliday) {
           // Asumsikan input adalah WIB / Asia/Jakarta
           const startDateTime = new Date(`${dateString}T${dayConfig.startTime}:00+07:00`);
           const endDateTime = new Date(`${dateString}T${dayConfig.endTime}:00+07:00`);
-          
+
+          if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+            return { error: "Format tanggal atau waktu tidak valid." };
+          }
+
+          if (endDateTime <= startDateTime) {
+            return { error: "Waktu selesai harus lebih dari waktu mulai." };
+          }
+
           schedulesToCreate.push({
             program_id: programId,
             tutor_id: tutorId,
@@ -449,18 +564,34 @@ export async function generateSchedulesAction(formData: FormData) {
             end_time: endDateTime,
             status: "SCHEDULED" as const
           });
-          
+
           meetingsGenerated++;
         }
       }
-      
+
       // Tambah 1 hari
-      currentDate.setDate(currentDate.getDate() + 1);
+      currentDate.setUTCDate(currentDate.getUTCDate() + 1);
       iterations++;
     }
 
     if (schedulesToCreate.length === 0) {
       return { error: "Gagal men-generate jadwal. Cek kembali tanggal dan hari." };
+    }
+
+    const conflicts = await findScheduleConflicts(
+      session.academy_id,
+      roomId,
+      tutorId,
+      schedulesToCreate
+    );
+
+    if (conflicts.length > 0) {
+      const firstError = formatConflictError(conflicts[0], roomId, tutorId, true);
+      const extraNote =
+        conflicts.length > 1
+          ? ` (Total ${conflicts.length} jadwal bentrok pada rentang tanggal ini. Silakan ganti ruangan, tutor, atau jam kelas.)`
+          : "";
+      return { error: `${firstError}${extraNote}` };
     }
 
     await prisma.schedule.createMany({
@@ -475,8 +606,7 @@ export async function generateSchedulesAction(formData: FormData) {
       details: { program_id: programId, count: schedulesToCreate.length }
     });
 
-    revalidatePath(`/${session.tenant_slug}/dashboard/schedules`);
-    revalidatePath(`/${session.tenant_slug}/dashboard/master-data/programs`);
+    revalidateScheduleViews(session.tenant_slug);
     return { success: true, count: schedulesToCreate.length };
 
   } catch (error) {

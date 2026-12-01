@@ -51,7 +51,7 @@ export default async function AttendanceMonitoringPage({
       include: {
         enrollments: {
           where: {
-            status: "ACTIVE",
+            status: { in: ["ACTIVE", "COMPLETED"] },
             student: { deleted_at: null },
           },
           include: {
@@ -134,17 +134,18 @@ export default async function AttendanceMonitoringPage({
     const isUpcoming = new Date(sch.start_time).getTime() > nowTime;
     const isCancelled = sch.status === "CANCELLED";
 
-    // Hitung siswa yang sudah terdaftar saat jadwal berlangsung (Historical Enrollment)
+    // Hitung siswa yang sudah terdaftar hingga jadwal berlangsung/selesai
     // Sesuai dengan filter presensi di /dashboard/schedules/[scheduleId]
     const activeEnrollmentsAtSchedule = (sch.program.enrollments || []).filter((e) => {
-      const isEnrolledBeforeOrAtClass =
-        new Date(e.enrolled_date).getTime() <= new Date(sch.start_time).getTime();
-      const isWithdrawnAfterClass =
+      const isEnrolledBeforeOrAtClassEnd =
+        new Date(e.enrolled_date).getTime() <= new Date(sch.end_time).getTime();
+      const isValidAtClass =
         e.status === "ACTIVE" ||
+        e.status === "COMPLETED" ||
         (e.status === "WITHDRAWN" &&
           e.withdrawn_at &&
           new Date(e.withdrawn_at).getTime() >= new Date(sch.start_time).getTime());
-      return isEnrolledBeforeOrAtClass && isWithdrawnAfterClass;
+      return isEnrolledBeforeOrAtClassEnd && isValidAtClass;
     });
 
     const totalEnrolled = Math.max(activeEnrollmentsAtSchedule.length, sch.attendances.length);
