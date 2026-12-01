@@ -116,7 +116,7 @@ export default function ResetPasswordForm({
         {/* 1. Input Kode OTP */}
         <div>
           <label className="block text-sm font-semibold text-slate-700 mb-1">
-            Kode OTP (6 Digit)
+            Kode OTP (6 Digit) <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -140,7 +140,7 @@ export default function ResetPasswordForm({
         {/* 2. Password Baru */}
         <div>
           <label className="block text-sm font-semibold text-slate-700 mb-1">
-            Kata Sandi Baru
+            Kata Sandi Baru <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <input 
@@ -165,7 +165,7 @@ export default function ResetPasswordForm({
         {/* 3. Konfirmasi Password Baru */}
         <div>
           <label className="block text-sm font-semibold text-slate-700 mb-1">
-            Konfirmasi Kata Sandi Baru
+            Konfirmasi Kata Sandi Baru <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <input 

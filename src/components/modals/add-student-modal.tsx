@@ -5,11 +5,42 @@ import { Plus, X, AlertCircle } from "lucide-react";
 import { createStudentAction } from "@/app/[tenantSlug]/dashboard/master-data/students/actions";
 import { Program } from "@prisma/client";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { PasswordInput } from "@/components/ui/password-input";
+import { generateDefaultStudentPassword } from "@/lib/student-utils";
 
 export function AddStudentModal({ tenantSlug, programs }: { tenantSlug: string, programs: Program[] }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [isPasswordManuallyEdited, setIsPasswordManuallyEdited] = useState(false);
+
+  const openModal = () => {
+    setErrorMsg(null);
+    setUsername("");
+    setPassword("");
+    setIsPasswordManuallyEdited(false);
+    setIsOpen(true);
+  };
+
+  const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextUsername = e.target.value;
+    setUsername(nextUsername);
+    if (!isPasswordManuallyEdited) {
+      setPassword(generateDefaultStudentPassword(nextUsername));
+    }
+  };
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setIsPasswordManuallyEdited(true);
+    setPassword(e.target.value);
+  };
+
+  const handleResetDefaultPassword = () => {
+    setIsPasswordManuallyEdited(false);
+    setPassword(generateDefaultStudentPassword(username));
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -23,6 +54,9 @@ export function AddStudentModal({ tenantSlug, programs }: { tenantSlug: string, 
       setErrorMsg(result.error);
     } else if (result?.success) {
       setIsOpen(false);
+      setUsername("");
+      setPassword("");
+      setIsPasswordManuallyEdited(false);
     }
     
     setIsLoading(false);
@@ -31,7 +65,7 @@ export function AddStudentModal({ tenantSlug, programs }: { tenantSlug: string, 
   return (
     <>
       <button
-        onClick={() => setIsOpen(true)}
+        onClick={openModal}
         className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 font-medium shadow-sm transition-colors text-sm"
       >
         <Plus size={16} />
@@ -65,7 +99,7 @@ export function AddStudentModal({ tenantSlug, programs }: { tenantSlug: string, 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label htmlFor="full_name" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    Nama Lengkap
+                    Nama Lengkap <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -108,35 +142,63 @@ export function AddStudentModal({ tenantSlug, programs }: { tenantSlug: string, 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label htmlFor="username" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    Username</label>
+                    Username <span className="text-red-500">*</span>
+                  </label>
                   <input
                     type="text"
                     id="username"
                     name="username"
                     required
-                    placeholder="Contoh: budi_s"
+                    value={username}
+                    onChange={handleUsernameChange}
+                    placeholder="Contoh: ucok"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
                   />
                 </div>
                 <div className="space-y-2">
                   <label htmlFor="password" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    Password Sementara</label>
-                  <input
-                    type="password"
+                    Password Sementara <span className="text-red-500">*</span>
+                  </label>
+                  <PasswordInput
                     id="password"
                     name="password"
                     required
-                    placeholder="Minimal 8 karakter"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                    value={password}
+                    onChange={handlePasswordChange}
+                    placeholder="Otomatis: {Username}123#"
                   />
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Sertakan huruf besar, kecil, angka, & simbol.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {!username.trim() ? (
+                      <>Otomatis terisi dari username (cth: <code className="font-mono font-semibold text-slate-700 dark:text-slate-300">ucok</code> → <code className="font-mono font-semibold text-slate-700 dark:text-slate-300">Ucok123#</code>).</>
+                    ) : isPasswordManuallyEdited ? (
+                      <>
+                        Menggunakan password manual.{" "}
+                        <button
+                          type="button"
+                          onClick={handleResetDefaultPassword}
+                          className="text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
+                        >
+                          Pakai default ({generateDefaultStudentPassword(username)})
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        Default otomatis:{" "}
+                        <code className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+                          {password}
+                        </code>
+                        . Klik ikon mata untuk melihat/ubah.
+                      </>
+                    )}
+                  </p>
                 </div>
               </div>
 
               <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700">
                 <div className="space-y-2">
                   <label htmlFor="program_id" className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                    Pilih Program / Paket Belajar</label>
+                    Pilih Program / Paket Belajar <span className="text-red-500">*</span>
+                  </label>
                   <p className="text-xs text-slate-500 mb-2">Siswa wajib dimasukkan ke dalam minimal 1 program saat mendaftar.</p>
                   <CustomSelect
                     id="program_id"

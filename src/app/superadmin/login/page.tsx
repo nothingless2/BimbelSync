@@ -126,7 +126,7 @@ export default function SuperadminLoginPage() {
             {/* Email Field */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">
-                Email atau Username
+                Email atau Username <span className="text-red-500">*</span>
               </label>
               <input
                 type="email"
@@ -140,7 +140,7 @@ export default function SuperadminLoginPage() {
             {/* Password Field */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">
-                Password
+                Password <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <input

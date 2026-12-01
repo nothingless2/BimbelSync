@@ -56,7 +56,7 @@ export default function ChangePasswordPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-[13px] font-semibold text-slate-700 mb-2">
-              Password Baru
+              Password Baru <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <input
@@ -79,7 +79,7 @@ export default function ChangePasswordPage() {
 
           <div>
             <label className="block text-[13px] font-semibold text-slate-700 mb-2">
-              Ulangi Password Baru
+              Ulangi Password Baru <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <input

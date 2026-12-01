@@ -82,7 +82,7 @@ export default function OnboardingForm() {
       {/* 1. Nama Bimbingan Belajar */}
       <div>
         <label className="block text-sm font-semibold text-slate-700 mb-1">
-          Nama Bimbingan Belajar
+          Nama Bimbingan Belajar <span className="text-red-500">*</span>
         </label>
         <input 
           type="text" 
@@ -101,7 +101,7 @@ export default function OnboardingForm() {
       {/* 2. URL Portal Bimbel */}
       <div>
         <label className="block text-sm font-semibold text-slate-700 mb-1">
-          URL Portal Akses Bimbel
+          URL Portal Akses Bimbel <span className="text-red-500">*</span>
         </label>
         <div className="flex rounded-xl overflow-hidden border border-slate-200 focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-600/10 transition-all bg-slate-50 focus-within:bg-white">
           <span className="inline-flex items-center pl-3.5 pr-2 text-slate-400 text-xs sm:text-sm font-medium select-none bg-slate-100/70 border-r border-slate-200">

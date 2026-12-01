@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Save, Loader2, Key } from "lucide-react";
 import { updateSuperadminAction } from "@/app/superadmin/(dashboard)/actions";
+import { PasswordInput } from "@/components/ui/password-input";
 
 interface EditSuperadminModalProps {
   isOpen: boolean;
@@ -70,25 +71,23 @@ export function EditSuperadminModal({ isOpen, onClose, user }: EditSuperadminMod
 
           <form action={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password Baru</label>
-              <input 
-                type="password" 
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password Baru <span className="text-red-500">*</span></label>
+              <PasswordInput
                 name="password"
                 required
                 minLength={6}
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-slate-900 dark:text-white text-sm"
+                className="w-full px-4 pr-11 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-slate-900 dark:text-white text-sm"
               />
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Minimal 8 karakter, mencakup huruf besar, kecil, angka, & simbol spesial.</p>
             </div>
 
             <div className="space-y-1.5 mb-2">
-              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Konfirmasi Password Baru</label>
-              <input 
-                type="password" 
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Konfirmasi Password Baru <span className="text-red-500">*</span></label>
+              <PasswordInput
                 name="confirm_password"
                 required
                 minLength={6}
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-slate-900 dark:text-white text-sm"
+                className="w-full px-4 pr-11 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-slate-900 dark:text-white text-sm"
               />
             </div>
 

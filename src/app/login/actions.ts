@@ -163,7 +163,12 @@ export async function loginAction(prevState: any, formData: FormData) {
             maxAge: 60 * 60 * 8, // 8 jam
           });
 
-          redirectPath = `/${student.academy.path_url}/student/dashboard`;
+          const needsProfileCompletion =
+            !student.email?.trim() || !student.parent_whatsapp?.trim();
+
+          redirectPath = needsProfileCompletion
+            ? `/${student.academy.path_url}/student/complete-profile`
+            : `/${student.academy.path_url}/student/dashboard`;
           // Reset rate limit setelah login sukses
           resetRateLimit(rateLimitKey);
           break;

@@ -607,7 +607,7 @@ export default function BillingClientPage({ invoices, academies, plans, initialB
             </div>
             <form onSubmit={handleCreateSubmit} className="p-6 space-y-4">
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Akademi</label>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Akademi <span className="text-red-500">*</span></label>
                 <div className="relative">
                   <CustomSelect
                     value={form.academyId}
@@ -647,7 +647,7 @@ export default function BillingClientPage({ invoices, academies, plans, initialB
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Paket Langganan</label>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Paket Langganan <span className="text-red-500">*</span></label>
                 <CustomSelect
                   value={form.planId}
                   placeholder="Pilih Paket..."
@@ -807,12 +807,12 @@ export default function BillingClientPage({ invoices, academies, plans, initialB
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Periode Billing</label>
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Periode Billing <span className="text-red-500">*</span></label>
                   <input type="month" required value={form.billingPeriod.slice(0, 7)} onChange={(e) => setForm({ ...form, billingPeriod: e.target.value + "-01" })}
                     className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Jatuh Tempo</label>
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Jatuh Tempo <span className="text-red-500">*</span></label>
                   <input type="date" required value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
                     className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none" />
                 </div>
@@ -820,7 +820,7 @@ export default function BillingClientPage({ invoices, academies, plans, initialB
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Nominal Tagihan (Rp)</label>
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Nominal Tagihan (Rp) <span className="text-red-500">*</span></label>
                   {(() => {
                     const currentDuration = parseInt(form.durationMonths) || 1;
                     const p = plans.find(x => x.id === form.planId);
@@ -882,7 +882,7 @@ export default function BillingClientPage({ invoices, academies, plans, initialB
             <form onSubmit={handleBankSubmit} className="p-5 space-y-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Nama Bank & Atas Nama
+                  Nama Bank & Atas Nama <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -899,7 +899,7 @@ export default function BillingClientPage({ invoices, academies, plans, initialB
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Nomor Rekening
+                  Nomor Rekening <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"

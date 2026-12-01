@@ -23,6 +23,13 @@ export default async function StudentDashboardLayout({
     redirect(`/${session.tenant_slug}/student/dashboard`);
   }
 
+  const needsProfileCompletion =
+    !session.student.email?.trim() || !session.student.parent_whatsapp?.trim();
+
+  if (needsProfileCompletion) {
+    redirect(`/${tenantSlug}/student/complete-profile`);
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col md:flex-row">
       

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X, AlertCircle } from "lucide-react";
 import { updateStudentAction } from "@/app/[tenantSlug]/dashboard/master-data/students/actions";
 import { Student } from "@prisma/client";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export function EditStudentModal({ 
   student, 
@@ -69,7 +70,8 @@ export function EditStudentModal({
 
           <div className="space-y-2">
             <label htmlFor="full_name" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-              Nama Lengkap</label>
+              Nama Lengkap <span className="text-red-500">*</span>
+            </label>
             <input
               type="text"
               id="full_name"
@@ -113,12 +115,10 @@ export function EditStudentModal({
               Reset Password (Opsional)
             </label>
             <p className="text-xs text-slate-500 mb-1">Jika diisi, siswa akan diminta mengganti password saat login berikutnya.</p>
-            <input
-              type="password"
+            <PasswordInput
               id="password"
               name="password"
               placeholder="Biarkan kosong jika tidak ingin me-reset password"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
             />
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Sertakan huruf besar, kecil, angka, & simbol (minimal 8 karakter).</p>
           </div>

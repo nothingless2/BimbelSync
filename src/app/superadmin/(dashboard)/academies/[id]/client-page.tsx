@@ -556,7 +556,7 @@ export default function TenantDetailClientPage({ academy, plans, invoices, audit
               <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Sebuah email berisi link pembuatan akun akan dikirimkan ke alamat di bawah ini.</p>
               <form onSubmit={handleInviteSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Alamat Email Admin</label>
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Alamat Email Admin <span className="text-red-500">*</span></label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                     <input type="email" required value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)}
@@ -586,7 +586,7 @@ export default function TenantDetailClientPage({ academy, plans, invoices, audit
             </div>
             <form onSubmit={handleEditSubmit} className="p-6 space-y-4">
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Nama Akademi</label>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Nama Akademi <span className="text-red-500">*</span></label>
                 <input type="text" required value={editForm.name} onChange={(e) => setEditForm({...editForm, name: e.target.value})}
                   className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
@@ -671,7 +671,7 @@ export default function TenantDetailClientPage({ academy, plans, invoices, audit
 
               {/* Password Baru */}
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password Baru</label>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password Baru <span className="text-red-500">*</span></label>
                 <div className="relative">
                   <input
                     type={showNewPassword ? "text" : "password"}
@@ -694,7 +694,7 @@ export default function TenantDetailClientPage({ academy, plans, invoices, audit
 
               {/* Konfirmasi Password Baru */}
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Ulangi Password Baru</label>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Ulangi Password Baru <span className="text-red-500">*</span></label>
                 <div className="relative">
                   <input
                     type={showConfirmNewPassword ? "text" : "password"}

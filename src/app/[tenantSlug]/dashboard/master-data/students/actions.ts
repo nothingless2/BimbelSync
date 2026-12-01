@@ -8,6 +8,7 @@ import { WithdrawnReason } from "@prisma/client";
 import { createAuditLog } from "@/lib/audit";
 import { requireAdminSession } from "@/lib/session";
 import { executeWithQuotaLock, QuotaExceededError } from "@/lib/subscription";
+import { generateDefaultStudentPassword } from "@/lib/student-utils";
 
 export async function createStudentAction(formData: FormData) {
   const auth = await requireAdminSession();
@@ -15,14 +16,15 @@ export async function createStudentAction(formData: FormData) {
   const session = auth.session;
 
   const fullName = formData.get("full_name") as string;
-  const username = formData.get("username") as string;
-  const password = formData.get("password") as string;
+  const username = (formData.get("username") as string)?.trim();
+  const rawPassword = (formData.get("password") as string)?.trim();
+  const password = rawPassword || generateDefaultStudentPassword(username || "");
   const email = formData.get("email") as string;
   const parentWhatsapp = formData.get("parent_whatsapp") as string;
   const programId = formData.get("program_id") as string;
 
-  if (!fullName || !username || !password || !programId) {
-    return { error: "Semua field wajib (kecuali WhatsApp) harus diisi, dan siswa harus dimasukkan ke dalam sebuah program." };
+  if (!fullName || !username || !programId) {
+    return { error: "Semua field wajib (kecuali email & WhatsApp) harus diisi, dan siswa harus dimasukkan ke dalam sebuah program." };
   }
 
   const pwValidation = validatePassword(password);

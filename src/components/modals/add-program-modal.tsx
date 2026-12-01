@@ -61,7 +61,8 @@ export function AddProgramModal({ tenantSlug }: { tenantSlug: string }) {
 
               <div className="space-y-2">
                 <label htmlFor="name" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Nama Program</label>
+                  Nama Program <span className="text-red-500">*</span>
+                </label>
                 <input
                   type="text"
                   id="name"
@@ -74,7 +75,7 @@ export function AddProgramModal({ tenantSlug }: { tenantSlug: string }) {
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Skema Penagihan & Pembayaran *
+                  Skema Penagihan & Pembayaran <span className="text-red-500">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
@@ -115,7 +116,8 @@ export function AddProgramModal({ tenantSlug }: { tenantSlug: string }) {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <label htmlFor="max_capacity" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    Kapasitas (Siswa)</label>
+                    Kapasitas (Siswa) <span className="text-red-500">*</span>
+                  </label>
                   <input
                     type="number"
                     id="max_capacity"
@@ -158,7 +160,7 @@ export function AddProgramModal({ tenantSlug }: { tenantSlug: string }) {
 
               <div className="space-y-2">
                 <label htmlFor="monthly_fee" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  {billingType === "ONE_TIME" ? "Biaya Paket / Bayar Dimuka (Rp)" : "Biaya SPP Bulanan (Rp)"}
+                  {billingType === "ONE_TIME" ? "Biaya Paket / Bayar Dimuka (Rp)" : "Biaya SPP Bulanan (Rp)"} <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-medium">Rp</span>

@@ -255,6 +255,8 @@ export const getActiveStudent = cache(async (studentId: string, academyId: strin
       id: true,
       full_name: true,
       username: true,
+      email: true,
+      parent_whatsapp: true,
       must_change_password: true,
       academy_id: true,
       academy: {
@@ -272,6 +274,8 @@ export interface StudentSessionUser {
   id: string;
   full_name: string;
   username: string;
+  email: string | null;
+  parent_whatsapp: string | null;
   must_change_password: boolean;
   academy_id: string;
 }
@@ -321,6 +325,8 @@ export async function requireStudentSession(): Promise<
         id: student.id,
         full_name: student.full_name,
         username: student.username,
+        email: student.email,
+        parent_whatsapp: student.parent_whatsapp,
         must_change_password: student.must_change_password,
         academy_id: student.academy_id,
       },

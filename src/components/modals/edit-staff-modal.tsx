@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2, Save, X, AlertCircle } from "lucide-react";
 import { updateStaffAction } from "@/app/[tenantSlug]/dashboard/master-data/staff/actions";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Staff } from "@prisma/client";
 
 export function EditStaffModal({ 
@@ -70,7 +71,8 @@ export function EditStaffModal({
 
           <div className="space-y-2">
             <label htmlFor="role" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-              Peran (Role)</label>
+              Peran (Role) <span className="text-red-500">*</span>
+            </label>
             <CustomSelect
               id="role"
               name="role"
@@ -88,12 +90,10 @@ export function EditStaffModal({
             <label htmlFor="password" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
               Ganti Password (Opsional)
             </label>
-            <input
-              type="password"
+            <PasswordInput
               id="password"
               name="password"
               placeholder="Biarkan kosong jika tidak ingin mengubah password"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
             />
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Jika diisi, pastikan minimal 8 karakter dengan huruf besar, kecil, angka & simbol.</p>
           </div>

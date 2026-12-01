@@ -138,7 +138,7 @@ function RegisterForm() {
       {/* 1. Nama Lengkap Pemilik / Admin */}
       <div>
         <label className="block text-sm font-semibold text-slate-700 mb-1">
-          Nama Lengkap
+          Nama Lengkap <span className="text-red-500">*</span>
         </label>
         <input 
           type="text" 
@@ -157,7 +157,7 @@ function RegisterForm() {
       {/* 2. Nomor WhatsApp */}
       <div>
         <label className="block text-sm font-semibold text-slate-700 mb-1">
-          Nomor WhatsApp
+          Nomor WhatsApp <span className="text-red-500">*</span>
         </label>
         <input 
           type="tel" 
@@ -193,7 +193,7 @@ function RegisterForm() {
       {/* 3. Email Aktif */}
       <div>
         <label className="block text-sm font-semibold text-slate-700 mb-1">
-          Email Aktif
+          Email Aktif <span className="text-red-500">*</span>
         </label>
         <input 
           type="email" 
@@ -212,7 +212,7 @@ function RegisterForm() {
       {/* 4. Password */}
       <div>
         <label className="block text-sm font-semibold text-slate-700 mb-1">
-          Password Akun
+          Password Akun <span className="text-red-500">*</span>
         </label>
         <div className="relative">
           <input 
@@ -242,7 +242,7 @@ function RegisterForm() {
       {/* 5. Konfirmasi Password (retype password) */}
       <div>
         <label className="block text-sm font-semibold text-slate-700 mb-1">
-          Ulangi Password Akun
+          Ulangi Password Akun <span className="text-red-500">*</span>
         </label>
         <div className="relative">
           <input 

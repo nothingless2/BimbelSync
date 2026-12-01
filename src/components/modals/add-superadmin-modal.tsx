@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Mail, Lock, UserPlus, Loader2 } from "lucide-react";
 import { createSuperadminAction } from "@/app/superadmin/(dashboard)/actions";
+import { PasswordInput } from "@/components/ui/password-input";
 
 interface AddSuperadminModalProps {
   isOpen: boolean;
@@ -58,7 +59,7 @@ export function AddSuperadminModal({ isOpen, onClose }: AddSuperadminModalProps)
 
           <form action={handleSubmit} className="space-y-5">
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Email Address</label>
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Email Address <span className="text-red-500">*</span></label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                 <input 
@@ -72,17 +73,14 @@ export function AddSuperadminModal({ isOpen, onClose }: AddSuperadminModalProps)
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password Sementara</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                <input 
-                  type="password" 
-                  name="password"
-                  required
-                  placeholder="Minimal 8 karakter"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-slate-900 dark:text-white text-sm"
-                />
-              </div>
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password Sementara <span className="text-red-500">*</span></label>
+              <PasswordInput
+                name="password"
+                required
+                placeholder="Minimal 8 karakter"
+                leftIcon={<Lock size={18} />}
+                className="w-full pl-10 pr-11 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-slate-900 dark:text-white text-sm"
+              />
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Gunakan huruf besar, kecil, angka & simbol khusus.</p>
             </div>
 

@@ -954,7 +954,7 @@ export default function FinanceClientPage({
             <form onSubmit={handleBankSubmit} className="p-5 space-y-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Nama Bank & Atas Nama
+                  Nama Bank & Atas Nama <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -971,7 +971,7 @@ export default function FinanceClientPage({
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Nomor Rekening
+                  Nomor Rekening <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"

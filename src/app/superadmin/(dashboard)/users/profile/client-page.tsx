@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { Camera, CheckCircle2, Loader2, Lock, Mail, User, ShieldAlert, AlertTriangle, X } from "lucide-react";
 import { updateProfileAction, updateAvatarAction, changePasswordAction } from "./actions";
 import { UserAvatar } from "@/components/user-avatar";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export default function ProfileClientPage({ user }: { user: any }) {
   const [alert, setAlert] = useState<{show: boolean, message: string, title?: string, type?: 'error' | 'success' | 'warning'}>({show: false, message: ''});
@@ -207,54 +208,39 @@ export default function ProfileClientPage({ user }: { user: any }) {
               )}
 
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password Saat Ini</label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
-                    <Lock size={16} />
-                  </span>
-                  <input 
-                    type="password" 
-                    name="old_password"
-                    required
-                    placeholder="Masukkan password saat ini"
-                    className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                  />
-                </div>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password Saat Ini <span className="text-red-500">*</span></label>
+                <PasswordInput
+                  name="old_password"
+                  required
+                  placeholder="Masukkan password saat ini"
+                  leftIcon={<Lock size={16} />}
+                  className="w-full pl-10 pr-11 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                />
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password Baru</label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
-                    <Lock size={16} />
-                  </span>
-                  <input 
-                    type="password" 
-                    name="new_password"
-                    required
-                    minLength={8}
-                    placeholder="Minimal 8 karakter"
-                    className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                  />
-                </div>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password Baru <span className="text-red-500">*</span></label>
+                <PasswordInput
+                  name="new_password"
+                  required
+                  minLength={8}
+                  placeholder="Minimal 8 karakter"
+                  leftIcon={<Lock size={16} />}
+                  className="w-full pl-10 pr-11 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                />
                 <p className="text-[11px] text-slate-400">Gunakan huruf besar, kecil, angka, & simbol spesial.</p>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Ulangi Password Baru</label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
-                    <Lock size={16} />
-                  </span>
-                  <input 
-                    type="password" 
-                    name="confirm_password"
-                    required
-                    minLength={8}
-                    placeholder="Ulangi password baru"
-                    className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                  />
-                </div>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Ulangi Password Baru <span className="text-red-500">*</span></label>
+                <PasswordInput
+                  name="confirm_password"
+                  required
+                  minLength={8}
+                  placeholder="Ulangi password baru"
+                  leftIcon={<Lock size={16} />}
+                  className="w-full pl-10 pr-11 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                />
               </div>
               
               <div className="pt-4 flex justify-end">

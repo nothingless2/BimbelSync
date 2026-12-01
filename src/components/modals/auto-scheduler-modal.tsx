@@ -139,7 +139,7 @@ export function AutoSchedulerModal({ programs, staffs, rooms }: Props) {
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Pilih Program
+                  Pilih Program <span className="text-red-500">*</span>
                 </label>
                 <CustomSelect
                   name="program_id"
@@ -162,7 +162,8 @@ export function AutoSchedulerModal({ programs, staffs, rooms }: Props) {
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Tanggal Mulai Kelas</label>
+                  Tanggal Mulai Kelas <span className="text-red-500">*</span>
+                </label>
                 <input
                   type="date"
                   name="start_date"
@@ -174,7 +175,7 @@ export function AutoSchedulerModal({ programs, staffs, rooms }: Props) {
 
               <div className="space-y-3">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Pengaturan Hari & Waktu
+                  Pengaturan Hari & Waktu <span className="text-red-500">*</span>
                 </label>
                 <div className="space-y-2">
                   {daysConfig.map((config, idx) => (
@@ -223,7 +224,8 @@ export function AutoSchedulerModal({ programs, staffs, rooms }: Props) {
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Tutor Pengajar</label>
+                  Tutor Pengajar <span className="text-red-500">*</span>
+                </label>
                 <CustomSelect
                   name="tutor_id"
                   required
@@ -237,7 +239,8 @@ export function AutoSchedulerModal({ programs, staffs, rooms }: Props) {
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Ruang Kelas</label>
+                  Ruang Kelas <span className="text-red-500">*</span>
+                </label>
                 <CustomSelect
                   name="room_id"
                   required

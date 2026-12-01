@@ -238,7 +238,7 @@ export function AddInvoiceModal({ students }: { students: StudentWithEnrollments
 
               <div className="space-y-2">
                 <label htmlFor="student_id" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Pilih Siswa
+                  Pilih Siswa <span className="text-red-500">*</span>
                 </label>
                 <CustomSelect
                   id="student_id"
@@ -262,7 +262,7 @@ export function AddInvoiceModal({ students }: { students: StudentWithEnrollments
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                      Rincian Item Tagihan
+                      Rincian Item Tagihan <span className="text-red-500">*</span>
                     </label>
                     {isAutoFilled && (
                       <span className="text-[11px] font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 px-2 py-0.5 rounded-full flex items-center gap-1">

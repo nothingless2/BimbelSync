@@ -71,7 +71,15 @@ export async function loginTenantAction(tenantSlug: string, formData: FormData) 
           httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 8,
         });
 
-        return { success: true, redirectUrl: `/${tenantSlug}/student/dashboard` };
+        const needsProfileCompletion =
+          !student.email?.trim() || !student.parent_whatsapp?.trim();
+
+        return {
+          success: true,
+          redirectUrl: needsProfileCompletion
+            ? `/${tenantSlug}/student/complete-profile`
+            : `/${tenantSlug}/student/dashboard`,
+        };
       }
     }
 

@@ -112,7 +112,7 @@ export default function SupportClientPage({ tenantSlug, staffEmail }: { tenantSl
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Kategori Masalah</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Kategori Masalah <span className="text-red-500">*</span></label>
               <CustomSelect
                 name="category"
                 required
@@ -129,7 +129,7 @@ export default function SupportClientPage({ tenantSlug, staffEmail }: { tenantSl
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Pesan / Kendala</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Pesan / Kendala <span className="text-red-500">*</span></label>
               <textarea 
                 name="message"
                 required

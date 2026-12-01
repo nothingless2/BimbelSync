@@ -68,7 +68,7 @@ export function EditPlanModal({ isOpen, onClose, plan }: EditPlanModalProps) {
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Nama Paket</label>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Nama Paket <span className="text-red-500">*</span></label>
                 <input 
                   type="text" 
                   name="name"
@@ -80,7 +80,7 @@ export function EditPlanModal({ isOpen, onClose, plan }: EditPlanModalProps) {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Harga (Rp) / Bulan</label>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Harga (Rp) / Bulan <span className="text-red-500">*</span></label>
                 <input 
                   type="number" 
                   name="price"
@@ -99,7 +99,7 @@ export function EditPlanModal({ isOpen, onClose, plan }: EditPlanModalProps) {
               
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Maks Siswa *</label>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Maks Siswa <span className="text-red-500">*</span></label>
                   <input 
                     type="number" 
                     name="max_students"
@@ -112,7 +112,7 @@ export function EditPlanModal({ isOpen, onClose, plan }: EditPlanModalProps) {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Maks Tutor *</label>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Maks Tutor <span className="text-red-500">*</span></label>
                   <input 
                     type="number" 
                     name="max_staff"
@@ -125,7 +125,7 @@ export function EditPlanModal({ isOpen, onClose, plan }: EditPlanModalProps) {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Maks Ruangan *</label>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Maks Ruangan <span className="text-red-500">*</span></label>
                   <input 
                     type="number" 
                     name="max_rooms"

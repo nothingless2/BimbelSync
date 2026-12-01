@@ -116,7 +116,7 @@ export default function OtpForm({
         {/* 6 Digit OTP Input */}
         <div>
           <label className="block text-sm font-semibold text-slate-700 mb-1">
-            Kode OTP (6 Digit)
+            Kode OTP (6 Digit) <span className="text-red-500">*</span>
           </label>
           <input
             type="text"

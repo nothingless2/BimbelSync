@@ -40,7 +40,7 @@ export function TenantLoginForm({ tenantSlug }: { tenantSlug: string }) {
 
       <div>
         <label className="block text-[13px] font-semibold text-slate-700 mb-2">
-          Email atau Username
+          Email atau Username <span className="text-red-500">*</span>
         </label>
         <div className="relative">
           <input
@@ -60,7 +60,7 @@ export function TenantLoginForm({ tenantSlug }: { tenantSlug: string }) {
       <div>
         <div className="flex items-center justify-between mb-2">
           <label className="block text-[13px] font-semibold text-slate-700">
-            Password
+            Password <span className="text-red-500">*</span>
           </label>
           <Link
             href="/forgot-password"

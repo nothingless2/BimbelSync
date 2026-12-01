@@ -1,7 +1,7 @@
 import { requireStudentSession } from "@/lib/session";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
-import { UserCircle, LogOut, KeyRound, Phone, BookOpen, GraduationCap } from "lucide-react";
+import { UserCircle, LogOut, KeyRound, Phone, Mail, BookOpen, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { logoutStudentAction } from "./actions";
 
@@ -79,6 +79,16 @@ export default async function StudentProfilePage({
               <div>
                 <p className="text-xs text-slate-500">Bimbel (Akademi)</p>
                 <p className="font-semibold text-slate-900 dark:text-white">{student.academy.name}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <Mail size={20} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-slate-500">Email Siswa</p>
+                <p className="font-semibold text-slate-900 dark:text-white truncate">{student.email || "Belum diatur"}</p>
               </div>
             </div>
 

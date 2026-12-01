@@ -56,7 +56,7 @@ export default function ForgotPasswordForm() {
         {/* Input Email */}
         <div>
           <label className="block text-sm font-semibold text-slate-700 mb-1">
-            Email Akun Anda
+            Email Akun Anda <span className="text-red-500">*</span>
           </label>
           <input 
             type="email" 

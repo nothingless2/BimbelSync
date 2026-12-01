@@ -108,7 +108,7 @@ function LoginForm() {
         {/* 1. Email atau Username */}
         <div>
           <label className="block text-sm font-semibold text-slate-700 mb-1">
-            Email atau Username
+            Email atau Username <span className="text-red-500">*</span>
           </label>
           <input 
             type="text" 
@@ -123,7 +123,7 @@ function LoginForm() {
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="block text-sm font-semibold text-slate-700">
-              Password
+              Password <span className="text-red-500">*</span>
             </label>
             <Link
               href="/forgot-password"
