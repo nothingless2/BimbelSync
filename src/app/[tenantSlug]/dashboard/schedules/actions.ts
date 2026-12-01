@@ -62,8 +62,7 @@ async function validateScheduleResourcesAndQuota(
   academyId: string,
   programId: string,
   tutorId: string,
-  roomId: string,
-  requireTotalMeetings: boolean
+  roomId: string
 ) {
   const [program, tutor, room] = await Promise.all([
     prisma.program.findFirst({ where: { id: programId, academy_id: academyId, deleted_at: null } }),
@@ -73,12 +72,6 @@ async function validateScheduleResourcesAndQuota(
 
   if (!program || !tutor || !room) {
     return { error: "Data program, tutor, atau ruangan tidak valid atau sudah dihapus." } as const;
-  }
-
-  if (requireTotalMeetings && (!program.total_meetings || program.total_meetings <= 0)) {
-    return {
-      error: "Program ini tidak memiliki batas Total Pertemuan. Silakan atur Total Pertemuan di menu Program terlebih dahulu.",
-    } as const;
   }
 
   let remainingMeetings: number | null = null;
@@ -185,8 +178,7 @@ export async function createScheduleAction(formData: FormData) {
       session.academy_id,
       programId,
       tutorId,
-      roomId,
-      false
+      roomId
     );
     if ("error" in resourceCheck) {
       return { error: resourceCheck.error };
@@ -508,14 +500,27 @@ export async function generateSchedulesAction(formData: FormData) {
       session.academy_id,
       programId,
       tutorId,
-      roomId,
-      true
+      roomId
     );
     if ("error" in resourceCheck) {
       return { error: resourceCheck.error };
     }
 
-    const remainingMeetings = resourceCheck.remainingMeetings!;
+    let targetMeetings = resourceCheck.remainingMeetings;
+
+    // Jika program tidak memiliki batas Total Pertemuan (reguler/tak terbatas),
+    // gunakan jumlah pertemuan yang dipilih oleh admin di form Auto-Scheduler.
+    if (targetMeetings === null) {
+      const customMeetingsRaw = (
+        formData.get("custom_meetings_count") || formData.get("total_meetings")
+      ) as string;
+      const parsedCustom = parseInt(customMeetingsRaw || "", 10);
+
+      if (isNaN(parsedCustom) || parsedCustom <= 0) {
+        return { error: "Masukkan jumlah pertemuan yang ingin di-generate (minimal 1)." };
+      }
+      targetMeetings = parsedCustom;
+    }
 
     const schedulesToCreate: {
       program_id: string;
@@ -527,10 +532,11 @@ export async function generateSchedulesAction(formData: FormData) {
     }[] = [];
     let meetingsGenerated = 0;
 
-    // Safety break (max 365 days iteration to avoid infinite loop)
+    // Safety break (cukup untuk menjangkau targetMeetings hingga maksimal 10 tahun)
+    const maxIterations = Math.min(3650, Math.max(365, targetMeetings * 7 + 30));
     let iterations = 0;
 
-    while (meetingsGenerated < remainingMeetings && iterations < 365) {
+    while (meetingsGenerated < targetMeetings && iterations < maxIterations) {
       const dayOfWeek = currentDate.getUTCDay();
       const dayConfig = dayConfigs.find(d => d.day === dayOfWeek);
 

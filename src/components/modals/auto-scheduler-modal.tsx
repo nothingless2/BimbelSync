@@ -20,6 +20,7 @@ export function AutoSchedulerModal({ programs, staffs, rooms, scheduleCounts = {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [selectedProgramId, setSelectedProgramId] = useState<string>("");
+  const [customMeetingsCount, setCustomMeetingsCount] = useState<string>("8");
   
   type DayConfig = { day: number; label: string; startTime: string; duration: string; enabled: boolean };
   const [daysConfig, setDaysConfig] = useState<DayConfig[]>([
@@ -49,6 +50,7 @@ export function AutoSchedulerModal({ programs, staffs, rooms, scheduleCounts = {
     setIsOpen(true);
     setErrorMsg(null);
     setSelectedProgramId("");
+    setCustomMeetingsCount("8");
     setDaysConfig(daysConfig.map(c => ({ ...c, enabled: false })));
   };
 
@@ -56,9 +58,13 @@ export function AutoSchedulerModal({ programs, staffs, rooms, scheduleCounts = {
     setIsOpen(false);
   };
 
+  const isUnlimitedProgram = Boolean(selectedProgram && !selectedProgram.total_meetings);
+  const parsedCustomCount = parseInt(customMeetingsCount, 10);
+  const isCustomCountInvalid = isUnlimitedProgram && (isNaN(parsedCustomCount) || parsedCustomCount <= 0);
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!selectedProgramId) {
+    if (!selectedProgramId || !selectedProgram) {
       setErrorMsg("Pilih program terlebih dahulu.");
       return;
     }
@@ -69,8 +75,8 @@ export function AutoSchedulerModal({ programs, staffs, rooms, scheduleCounts = {
       return;
     }
     
-    if (!selectedProgram?.total_meetings) {
-      setErrorMsg("Program ini tidak memiliki batas Total Pertemuan. Silakan edit program ini dan tetapkan Total Pertemuan terlebih dahulu.");
+    if (isUnlimitedProgram && isCustomCountInvalid) {
+      setErrorMsg("Masukkan jumlah pertemuan yang ingin di-generate (minimal 1).");
       return;
     }
 
@@ -88,9 +94,13 @@ export function AutoSchedulerModal({ programs, staffs, rooms, scheduleCounts = {
       return { day: d.day, startTime: d.startTime, endTime, duration: d.duration };
     });
 
-    formData.append("day_configs", JSON.stringify(payloadConfigs));
-    formData.append("program_id", selectedProgramId);
-    formData.append("total_meetings", selectedProgram.total_meetings.toString());
+    formData.set("day_configs", JSON.stringify(payloadConfigs));
+    formData.set("program_id", selectedProgramId);
+    if (selectedProgram.total_meetings) {
+      formData.set("total_meetings", selectedProgram.total_meetings.toString());
+    } else {
+      formData.set("custom_meetings_count", parsedCustomCount.toString());
+    }
 
     const result = await generateSchedulesAction(formData);
 
@@ -168,8 +178,48 @@ export function AutoSchedulerModal({ programs, staffs, rooms, scheduleCounts = {
               </div>
 
               {selectedProgram && !selectedProgram.total_meetings && (
-                <div className="bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 p-3 rounded-lg text-sm border border-orange-200 dark:border-orange-900/50">
-                  Program ini tidak memiliki batas Total Pertemuan. Silakan ubah pengaturan program terlebih dahulu di menu Master Data.
+                <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50 space-y-3">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="custom_meetings_count"
+                      className="block text-sm font-semibold text-slate-800 dark:text-slate-100"
+                    >
+                      Jumlah Pertemuan yang Di-generate <span className="text-red-500">*</span>
+                    </label>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      Program ini tidak memiliki batas total pertemuan ({usedMeetingsCount} jadwal aktif saat ini). Tentukan jumlah sesi yang ingin dibuat pada batch ini.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      id="custom_meetings_count"
+                      name="custom_meetings_count"
+                      type="number"
+                      min={1}
+                      required
+                      value={customMeetingsCount}
+                      onChange={(e) => setCustomMeetingsCount(e.target.value)}
+                      placeholder="Contoh: 8"
+                      className="w-28 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"
+                    />
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {[4, 8, 12, 16, 24].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setCustomMeetingsCount(preset.toString())}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                            customMeetingsCount === preset.toString()
+                              ? "bg-emerald-600 text-white border-emerald-600"
+                              : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400"
+                          }`}
+                        >
+                          {preset}x
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -292,7 +342,7 @@ export function AutoSchedulerModal({ programs, staffs, rooms, scheduleCounts = {
                 </button>
                 <button
                   type="submit"
-                  disabled={isLoading || isQuotaFull || (selectedProgram && !selectedProgram.total_meetings) || daysConfig.filter(d => d.enabled).length === 0}
+                  disabled={isLoading || isQuotaFull || isCustomCountInvalid || !selectedProgram || daysConfig.filter(d => d.enabled).length === 0}
                   className="mt-4 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   {isLoading ? "Memproses..." : "Generate Jadwal"}
