@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import {
-  Building2, Users, CreditCard, Activity, ArrowLeft, Mail, RefreshCw,
-  Trash2, CheckCircle2, ShieldAlert, Key, Edit2, X, Loader2, AlertCircle, Check, Ban, ChevronDown, ChevronUp, Eye, EyeOff, Sparkles
+  Building2, Users, CreditCard, Activity, ArrowLeft, ArrowRight, Mail, RefreshCw,
+  Trash2, CheckCircle2, ShieldAlert, Key, Edit2, X, Loader2, AlertCircle, Check, Ban, ChevronDown, ChevronUp, Eye, EyeOff, Sparkles,
+  BookOpen, Calendar, ClipboardList, DoorOpen, GraduationCap
 } from "lucide-react";
 import Link from "next/link";
 import React from "react";
@@ -40,15 +41,46 @@ interface InvoiceItem {
 
 interface Plan { id: string; name: string; price: number; }
 
+interface OverviewStats {
+  effectiveMonthlyMRR: number;
+  usage: {
+    students: { current: number; limit: number | null };
+    staff: { current: number; limit: number | null };
+    rooms: { current: number; limit: number | null };
+    materials: { current: number; limit: number | null; enabled: boolean };
+  };
+  adoption: {
+    programCount: number;
+    scheduleCount: number;
+    quizCount: number;
+    quizSubmissionCount: number;
+    evaluationCount: number;
+  };
+  features: {
+    erapor: boolean;
+    quizzes: boolean;
+    learningMaterials: boolean;
+    qrAttendance: boolean;
+    automatedEmail: boolean;
+    broadcastEmail: boolean;
+    installment: boolean;
+    installmentTermsLimit: number | null;
+    auditTrail: boolean;
+  };
+  smtpActive: boolean;
+  smtpHost: string | null;
+}
+
 interface Props {
   academy: any;
   plans: Plan[];
   invoices: InvoiceItem[];
   auditLogs: any[];
   totalTunggakanSiswa: number;
+  overviewStats: OverviewStats;
 }
 
-export default function TenantDetailClientPage({ academy, plans, invoices, auditLogs, totalTunggakanSiswa }: Props) {
+export default function TenantDetailClientPage({ academy, plans, invoices, auditLogs, totalTunggakanSiswa, overviewStats }: Props) {
   const [activeTab, setActiveTab] = useState<"overview" | "admins" | "billing" | "logs">("overview");
   
   // Invite modal state
@@ -282,16 +314,446 @@ export default function TenantDetailClientPage({ academy, plans, invoices, audit
       {/* Tabs Content */}
       <div className="mt-6">
         {/* TAB OVERVIEW */}
-        {activeTab === "overview" && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 md:p-12 text-center text-slate-500">
-            <Activity className="mx-auto mb-4 opacity-50" size={48} />
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Ikhtisar Platform (Segera Hadir)</h3>
-            <p className="mb-6">Statistik pendaftaran murid dan penggunaan fitur akan ditampilkan di sini.</p>
-            <button onClick={() => setActiveTab("logs")} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-900/30 px-4 py-2 rounded-xl transition">
-              <ShieldAlert size={16} /> Lihat 100 aktivitas terakhir
-            </button>
-          </div>
-        )}
+        {activeTab === "overview" && (() => {
+          const paidInvoiceCount = invoices.filter((i) => i.payment_status === "PAID").length;
+          const unpaidInvoiceCount = invoices.filter(
+            (i) => i.payment_status === "UNPAID" || i.payment_status === "OVERDUE"
+          ).length;
+
+          const dueDateObj = academy.subscription_due_date
+            ? new Date(academy.subscription_due_date)
+            : null;
+          const todayMid = new Date();
+          todayMid.setHours(0, 0, 0, 0);
+          let daysLeft: number | null = null;
+          if (dueDateObj) {
+            const dueMid = new Date(dueDateObj);
+            dueMid.setHours(0, 0, 0, 0);
+            daysLeft = Math.ceil((dueMid.getTime() - todayMid.getTime()) / (1000 * 60 * 60 * 24));
+          }
+
+          const quotaItems = [
+            {
+              key: "students",
+              label: "Siswa Aktif",
+              icon: Users,
+              current: overviewStats.usage.students.current,
+              limit: overviewStats.usage.students.limit,
+              enabled: true,
+              unit: "siswa",
+            },
+            {
+              key: "staff",
+              label: "Staff & Tutor Aktif",
+              icon: GraduationCap,
+              current: overviewStats.usage.staff.current,
+              limit: overviewStats.usage.staff.limit,
+              enabled: true,
+              unit: "staf",
+            },
+            {
+              key: "rooms",
+              label: "Ruangan Kelas",
+              icon: DoorOpen,
+              current: overviewStats.usage.rooms.current,
+              limit: overviewStats.usage.rooms.limit,
+              enabled: true,
+              unit: "ruangan",
+            },
+            {
+              key: "materials",
+              label: "Modul Materi Belajar",
+              icon: BookOpen,
+              current: overviewStats.usage.materials.current,
+              limit: overviewStats.usage.materials.limit,
+              enabled: overviewStats.usage.materials.enabled,
+              unit: "modul",
+            },
+          ];
+
+          const featureBadges = [
+            { label: "E-Rapor & Evaluasi", active: overviewStats.features.erapor },
+            { label: "Kuis & Latihan Soal", active: overviewStats.features.quizzes },
+            {
+              label: overviewStats.features.learningMaterials
+                ? overviewStats.usage.materials.limit === null
+                  ? "Materi (Unlimited)"
+                  : `Materi (Maks. ${overviewStats.usage.materials.limit})`
+                : "Materi Pembelajaran",
+              active: overviewStats.features.learningMaterials,
+            },
+            { label: "Absensi QR Dinamis", active: overviewStats.features.qrAttendance },
+            { label: "Email & Reminder Otomatis", active: overviewStats.features.automatedEmail },
+            { label: "Broadcast Email Massal", active: overviewStats.features.broadcastEmail },
+            {
+              label: overviewStats.features.installment
+                ? overviewStats.features.installmentTermsLimit === null
+                  ? "Cicilan (Unlimited)"
+                  : `Cicilan (Maks. ${overviewStats.features.installmentTermsLimit} Termin)`
+                : "Sistem Cicilan (Termin)",
+              active: overviewStats.features.installment,
+            },
+            { label: "Audit Trail Keamanan", active: overviewStats.features.auditTrail },
+          ];
+
+          const recentLogs = (auditLogs || []).slice(0, 5);
+
+          return (
+            <div className="space-y-6">
+              {/* 1. Ringkasan KPI Finansial & MRR */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">MRR Aktual</span>
+                  <p className="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-2">
+                    {IDR(overviewStats.effectiveMonthlyMRR)}
+                    <span className="text-xs font-medium text-slate-400">/bln</span>
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1.5">
+                    Paket aktif: <strong className="text-slate-700 dark:text-slate-300">{academy.plan.name}</strong>
+                  </p>
+                </div>
+
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Dibayar (Platform)</span>
+                  <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-2">
+                    {IDR(totalRevenue)}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1.5">
+                    Dari {paidInvoiceCount} invoice lunas
+                  </p>
+                </div>
+
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Tagihan Platform</span>
+                    <p className={`text-2xl font-extrabold mt-2 ${totalUnpaid > 0 ? "text-amber-600 dark:text-amber-400" : "text-slate-900 dark:text-white"}`}>
+                      {IDR(totalUnpaid)}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between mt-1.5">
+                    <span className="text-xs text-slate-500">
+                      {unpaidInvoiceCount > 0 ? `${unpaidInvoiceCount} belum lunas` : "Semua lunas"}
+                    </span>
+                    <button
+                      onClick={() => setActiveTab("billing")}
+                      className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                    >
+                      Kelola <ArrowRight size={12} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Tunggakan SPP Siswa</span>
+                  <p className={`text-2xl font-extrabold mt-2 ${totalTunggakanSiswa > 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-white"}`}>
+                    {IDR(totalTunggakanSiswa)}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1.5">
+                    {totalTunggakanSiswa > 0 ? "Piutang internal murid aktif" : "Tidak ada tunggakan siswa"}
+                  </p>
+                </div>
+              </div>
+
+              {/* 2. Pemakaian Kuota & Status Teknis Langganan */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+                  <div className="flex items-center justify-between mb-5">
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900 dark:text-white">Pemakaian Kuota Paket</h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Perbandingan kapasitas terpakai terhadap batas paket {academy.plan.name}.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {quotaItems.map((item) => {
+                      const Icon = item.icon;
+                      const isUnlimited = item.limit === null;
+                      const pct =
+                        !item.enabled
+                          ? 0
+                          : isUnlimited
+                          ? 100
+                          : item.limit && item.limit > 0
+                          ? Math.min(100, Math.round((item.current / item.limit) * 100))
+                          : 100;
+                      const isFull = item.enabled && !isUnlimited && item.limit !== null && item.current >= item.limit;
+                      const isNearLimit = item.enabled && !isUnlimited && !isFull && pct >= 75;
+
+                      const barClass = !item.enabled
+                        ? "bg-slate-300 dark:bg-slate-700"
+                        : isUnlimited
+                        ? "bg-emerald-500"
+                        : isFull
+                        ? "bg-rose-500"
+                        : isNearLimit
+                        ? "bg-amber-500"
+                        : "bg-blue-600";
+
+                      return (
+                        <div
+                          key={item.key}
+                          className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 space-y-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                              <Icon size={16} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                              <span>{item.label}</span>
+                            </div>
+                            {!item.enabled ? (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                Nonaktif
+                              </span>
+                            ) : isUnlimited ? (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
+                                Unlimited
+                              </span>
+                            ) : isFull ? (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300">
+                                Penuh ({pct}%)
+                              </span>
+                            ) : isNearLimit ? (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
+                                {pct}%
+                              </span>
+                            ) : (
+                              <span className="text-[11px] font-semibold text-slate-500">
+                                {pct}%
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-baseline justify-between text-xs">
+                            <span className="text-lg font-extrabold text-slate-900 dark:text-white">
+                              {item.current}
+                              <span className="text-xs font-medium text-slate-500 ml-1">
+                                / {isUnlimited ? "∞" : item.limit} {item.unit}
+                              </span>
+                            </span>
+                          </div>
+
+                          <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all ${barClass}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Status Langganan & Konfigurasi */}
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between space-y-5">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white mb-4">Status & Layanan Tenant</h2>
+                    <div className="space-y-3.5 text-sm">
+                      <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+                        <span className="text-slate-500">Status Langganan</span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                            academy.subscription_status === "ACTIVE"
+                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                              : academy.subscription_status === "TRIAL"
+                              ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                              : "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400"
+                          }`}
+                        >
+                          {academy.subscription_status}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+                        <span className="text-slate-500">Jatuh Tempo</span>
+                        <div className="text-right">
+                          <p className="font-semibold text-slate-900 dark:text-white">
+                            {dueDateObj
+                              ? dueDateObj.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+                              : "-"}
+                          </p>
+                          {daysLeft !== null && (
+                            <p className={`text-[11px] font-medium ${daysLeft < 0 ? "text-rose-600" : daysLeft <= 7 ? "text-amber-600" : "text-slate-400"}`}>
+                              {daysLeft < 0
+                                ? `Lewat ${Math.abs(daysLeft)} hari`
+                                : daysLeft === 0
+                                ? "Berakhir hari ini"
+                                : `${daysLeft} hari lagi`}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+                        <span className="text-slate-500">Admin Pengelola</span>
+                        <button
+                          onClick={() => setActiveTab("admins")}
+                          className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                        >
+                          {academy.staff.length} akun admin
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between py-2">
+                        <span className="text-slate-500">BYO SMTP Email</span>
+                        <div className="text-right">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                              overviewStats.smtpActive
+                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                            }`}
+                          >
+                            {overviewStats.smtpActive ? "Aktif" : "Belum Aktif"}
+                          </span>
+                          {overviewStats.smtpActive && overviewStats.smtpHost && (
+                            <p className="text-[11px] text-slate-400 mt-0.5 font-mono">{overviewStats.smtpHost}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Adopsi Fitur Operasional & Matriks Hak Akses */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white mb-1">Adopsi & Aktivitas Operasional</h2>
+                  <p className="text-xs text-slate-500 mb-4">Ringkasan data belajar mengajar yang berjalan di bimbel ini.</p>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1.5">
+                        <Sparkles size={14} className="text-blue-600" />
+                        <span>Program / Kelas</span>
+                      </div>
+                      <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                        {overviewStats.adoption.programCount}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">Program aktif</p>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1.5">
+                        <Calendar size={14} className="text-emerald-600" />
+                        <span>Jadwal Sesi</span>
+                      </div>
+                      <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                        {overviewStats.adoption.scheduleCount}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">Terjadwal & selesai</p>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1.5">
+                        <ClipboardList size={14} className="text-amber-600" />
+                        <span>Kuis & Latihan</span>
+                      </div>
+                      <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                        {overviewStats.adoption.quizCount}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        {overviewStats.adoption.quizSubmissionCount} pengerjaan siswa
+                      </p>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1.5">
+                        <CheckCircle2 size={14} className="text-blue-600" />
+                        <span>Evaluasi & E-Rapor</span>
+                      </div>
+                      <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                        {overviewStats.adoption.evaluationCount}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">Total catatan nilai</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+                  <div className="flex items-center justify-between mb-1">
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">Hak Akses Fitur Paket</h2>
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                      {academy.plan.name}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mb-4">Fitur yang terbuka sesuai konfigurasi paket saat ini.</p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {featureBadges.map((feat, i) => (
+                      <div
+                        key={i}
+                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-semibold ${
+                          feat.active
+                            ? "bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-900/40 text-emerald-800 dark:text-emerald-300"
+                            : "bg-slate-50 dark:bg-slate-800/30 border-slate-200/70 dark:border-slate-800 text-slate-400 dark:text-slate-500"
+                        }`}
+                      >
+                        {feat.active ? (
+                          <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        ) : (
+                          <X size={15} className="text-slate-400 shrink-0" />
+                        )}
+                        <span className="truncate">{feat.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. Cuplikan 5 Aktivitas Terakhir */}
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">Aktivitas Terbaru</h2>
+                    <p className="text-xs text-slate-500">5 log aktivitas admin & staf terbaru pada akademi ini.</p>
+                  </div>
+                  <button
+                    onClick={() => setActiveTab("logs")}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 bg-blue-50 dark:bg-blue-900/30 px-3 py-1.5 rounded-lg transition"
+                  >
+                    <ShieldAlert size={14} /> Lihat {auditLogs.length} aktivitas
+                  </button>
+                </div>
+
+                {recentLogs.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-slate-500">
+                    Belum ada aktivitas tercatat untuk akademi ini.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                    {recentLogs.map((log: any) => (
+                      <div key={log.id} className="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <UserAvatar id={log.staff_id} email={log.staff?.email} avatarUrl={log.staff?.avatar_url} size={28} />
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              {log.staff?.name || log.staff?.email || "Staff"}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {new Date(log.created_at).toLocaleString("id-ID", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          {log.action}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* TAB ADMINS */}
         {activeTab === "admins" && (
