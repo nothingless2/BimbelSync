@@ -76,11 +76,12 @@ export function AiQuizGeneratorModal({
 
   if (!isOpen) return null;
 
+  const costPerGenerate = creditStatus.costPerGenerate || 10;
   const creditLabel = creditStatus.isUnlimited
     ? "Unlimited Credit AI"
     : creditStatus.isTrial
-    ? `Trial: ${creditStatus.remaining ?? 0} / ${creditStatus.limit ?? 0} Credit`
-    : `Sisa ${creditStatus.remaining ?? 0} / ${creditStatus.limit ?? 0} Credit Bulan Ini`;
+    ? `Trial: ${(creditStatus.remaining ?? 0).toLocaleString("id-ID")} / ${(creditStatus.limit ?? 0).toLocaleString("id-ID")} Credit`
+    : `Sisa ${(creditStatus.remaining ?? 0).toLocaleString("id-ID")} / ${(creditStatus.limit ?? 0).toLocaleString("id-ID")} Credit Bulan Ini`;
 
   const handleGenerate = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -340,7 +341,7 @@ export function AiQuizGeneratorModal({
               </div>
 
               <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/40 text-xs text-blue-800 dark:text-blue-200">
-                <strong>Catatan Credit:</strong> Setiap 1 kali generate soal akan menggunakan <strong>1 Credit AI</strong> dan langsung menghasilkan draf soal yang dapat Anda pilih sebelum disimpan ke kuis.
+                <strong>Catatan Credit:</strong> Setiap 1 kali generate soal akan menggunakan <strong>{costPerGenerate} Credit AI</strong> dan langsung menghasilkan hingga 15 draf soal untuk Anda pilih sebelum disimpan ke kuis.
               </div>
             </form>
           ) : (
@@ -467,7 +468,7 @@ export function AiQuizGeneratorModal({
                 ) : (
                   <>
                     <Sparkles size={16} />
-                    <span>Generate Soal (1 Credit)</span>
+                    <span>Generate Soal ({costPerGenerate} Credit)</span>
                   </>
                 )}
               </button>

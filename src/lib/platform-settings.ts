@@ -130,7 +130,7 @@ export async function saveDataRetentionConfig(config: Partial<DataRetentionConfi
   );
 }
 
-export const DEFAULT_TRIAL_AI_QUIZ_CREDITS = 5;
+export const DEFAULT_TRIAL_AI_QUIZ_CREDITS = 50;
 
 /**
  * Mengambil batas kuota credit AI Generator soal selama masa Trial 14 Hari.
@@ -155,7 +155,7 @@ export async function getTrialAiQuizCredits(): Promise<number> {
  * Menyimpan batas kuota credit AI Generator soal selama masa Trial 14 Hari.
  */
 export async function saveTrialAiQuizCredits(credits: number): Promise<void> {
-  const sanitized = Math.max(0, Math.min(1000, Math.floor(credits)));
+  const sanitized = Math.max(0, Math.min(10000, Math.floor(credits)));
   await prisma.platformSetting.upsert({
     where: { key: "trial_ai_quiz_credits" },
     create: { key: "trial_ai_quiz_credits", value: String(sanitized) },

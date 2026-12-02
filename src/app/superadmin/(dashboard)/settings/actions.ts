@@ -125,8 +125,8 @@ export async function saveTrialAiCreditsAction(formData: FormData): Promise<{
   if ("error" in auth) return { error: auth.error };
 
   const rawCredits = parseInt(formData.get("trial_ai_quiz_credits") as string, 10);
-  if (isNaN(rawCredits) || rawCredits < 0 || rawCredits > 1000) {
-    return { error: "Batas credit AI masa Trial harus berupa angka antara 0 hingga 1.000." };
+  if (isNaN(rawCredits) || rawCredits < 0 || rawCredits > 10000) {
+    return { error: "Batas credit AI masa Trial harus berupa angka antara 0 hingga 10.000." };
   }
 
   const creditsToSave = Math.max(0, Math.floor(rawCredits));
@@ -151,7 +151,7 @@ export async function saveTrialAiCreditsAction(formData: FormData): Promise<{
     return {
       success: true,
       credits: creditsToSave,
-      message: `Kuota credit AI masa Trial berhasil disimpan menjadi ${creditsToSave}x generate.`,
+      message: `Kuota credit AI masa Trial berhasil disimpan menjadi ${creditsToSave.toLocaleString("id-ID")} credit.`,
     };
   } catch (error: any) {
     console.error("Save trial AI credits error:", error);

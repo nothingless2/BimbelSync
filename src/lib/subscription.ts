@@ -209,6 +209,8 @@ export function isFeatureAllowedByPlan(
   }
 }
 
+export const AI_QUIZ_CREDIT_COST = 10;
+
 export interface AiQuizCreditStatus {
   allowed: boolean;
   reason?: string;
@@ -216,6 +218,7 @@ export interface AiQuizCreditStatus {
   requiredPlan?: string;
   isTrial: boolean;
   isUnlimited: boolean;
+  costPerGenerate: number;
   limit: number | null;
   used: number;
   remaining: number | null;
@@ -223,8 +226,9 @@ export interface AiQuizCreditStatus {
 
 /**
  * Menghitung kuota credit AI Generator Soal Kuis untuk akademi:
- * - Masa Trial 14 Hari: menggunakan kuota trial dari PlatformSetting (default 5x total selama trial).
- * - Paket Aktif (misal Pro): menggunakan `plan.max_ai_quiz_credits` per bulan (null = Unlimited).
+ * - Setiap 1x generate AI memotong AI_QUIZ_CREDIT_COST (10 credit).
+ * - Masa Trial 14 Hari: menggunakan kuota trial dari PlatformSetting (default 50 credit = 5x generate).
+ * - Paket Aktif (misal Pro): menggunakan `plan.max_ai_quiz_credits` per bulan (default 1.000 credit = 100x generate, null = Unlimited).
  */
 export async function getAiQuizCreditStatus(
   academyId: string,
@@ -240,6 +244,7 @@ export async function getAiQuizCreditStatus(
       planName: "Unknown",
       isTrial: false,
       isUnlimited: false,
+      costPerGenerate: AI_QUIZ_CREDIT_COST,
       limit: 0,
       used: 0,
       remaining: 0,
@@ -256,6 +261,7 @@ export async function getAiQuizCreditStatus(
       planName: sub.planName,
       isTrial: sub.isTrial,
       isUnlimited: false,
+      costPerGenerate: AI_QUIZ_CREDIT_COST,
       limit: 0,
       used: 0,
       remaining: 0,
@@ -271,6 +277,7 @@ export async function getAiQuizCreditStatus(
       requiredPlan,
       isTrial: sub.isTrial,
       isUnlimited: false,
+      costPerGenerate: AI_QUIZ_CREDIT_COST,
       limit: 0,
       used: 0,
       remaining: 0,
@@ -285,7 +292,7 @@ export async function getAiQuizCreditStatus(
       where: { key: "trial_ai_quiz_credits" },
     });
     const parsedTrial = parseInt(trialSetting?.value || "", 10);
-    const trialLimit = !Number.isNaN(parsedTrial) && parsedTrial >= 0 ? parsedTrial : 5;
+    const trialLimit = !Number.isNaN(parsedTrial) && parsedTrial >= 0 ? parsedTrial : 50;
     limit = limit !== null ? Math.min(trialLimit, limit) : trialLimit;
 
     const agg = await db.aiQuizUsageLog.aggregate({
@@ -301,6 +308,7 @@ export async function getAiQuizCreditStatus(
     const agg = await db.aiQuizUsageLog.aggregate({
       where: {
         academy_id: academyId,
+        is_trial: false,
         created_at: {
           gte: startOfMonth,
           lt: startOfNextMonth,
@@ -314,18 +322,19 @@ export async function getAiQuizCreditStatus(
   const isUnlimited = limit === null;
   const remaining = limit === null ? null : Math.max(0, limit - used);
 
-  if (!isUnlimited && limit !== null && used >= limit) {
+  if (!isUnlimited && remaining !== null && remaining < AI_QUIZ_CREDIT_COST) {
     return {
       allowed: false,
       reason: sub.isTrial
-        ? `Kuota uji coba AI Generator (${limit} credit selama masa Trial 14 Hari) telah habis. Aktivasi paket ${sub.planName} untuk mendapatkan kuota credit bulanan penuh.`
-        : `Kuota credit AI Generator bulan ini (${limit} credit) telah habis. Kuota akan otomatis direset pada awal bulan berikutnya.`,
+        ? `Kuota uji coba AI Generator (dibutuhkan ${AI_QUIZ_CREDIT_COST} credit/generate dari batas ${limit} credit selama Trial) telah habis. Aktivasi paket ${sub.planName} untuk mendapatkan kuota credit bulanan penuh.`
+        : `Kuota credit AI Generator bulan ini tidak mencukupi (tersisa ${remaining} dari ${limit} credit; dibutuhkan ${AI_QUIZ_CREDIT_COST} credit per generate). Kuota akan otomatis direset pada awal bulan berikutnya.`,
       planName: sub.planName,
       isTrial: sub.isTrial,
       isUnlimited: false,
+      costPerGenerate: AI_QUIZ_CREDIT_COST,
       limit,
       used,
-      remaining: 0,
+      remaining,
     };
   }
 
@@ -334,6 +343,7 @@ export async function getAiQuizCreditStatus(
     planName: sub.planName,
     isTrial: sub.isTrial,
     isUnlimited,
+    costPerGenerate: AI_QUIZ_CREDIT_COST,
     limit,
     used,
     remaining,

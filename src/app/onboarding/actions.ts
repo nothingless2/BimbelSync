@@ -95,7 +95,7 @@ export async function setupAcademyAction(prevState: any, formData: FormData) {
           allows_audit_trail: true,
           max_learning_materials: null,
           max_installment_terms: null,
-          max_ai_quiz_credits: 50,
+          max_ai_quiz_credits: 1000,
           is_active: true,
         },
       });

@@ -34,7 +34,7 @@ export async function generateQuizQuestionsWithGemini(
     );
   }
 
-  const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+  const model = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
   const count = Math.max(1, Math.min(15, Math.floor(input.questionCount || 5)));
   const cleanTopic = input.topic.trim();
 

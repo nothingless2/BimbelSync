@@ -694,7 +694,7 @@ export default function SettingsClientPage({
             <input
               type="number"
               min={0}
-              max={1000}
+              max={10000}
               required
               value={trialAiCreditsInput}
               onChange={(e) => setTrialAiCreditsInput(Math.max(0, parseInt(e.target.value || "0", 10) || 0))}
@@ -721,7 +721,7 @@ export default function SettingsClientPage({
           </button>
 
           <p className="text-xs text-slate-500 dark:text-slate-400 sm:pb-2.5">
-            1 Credit = 1x Generate AI (maks. 15 butir soal pilihan ganda). Isi <strong>0</strong> untuk menonaktifkan saat Trial.
+            1x Generate AI = <strong>10 Credit</strong> (maks. 15 butir soal). Contoh: <strong>50 Credit</strong> = 5x uji coba generate. Isi <strong>0</strong> untuk menonaktifkan saat Trial.
           </p>
         </form>
 

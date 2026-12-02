@@ -88,7 +88,7 @@ export default function PlansClientPage({ plans }: { plans: any[] }) {
                     {
                       enabled: !!plan.allows_ai_quiz,
                       label: plan.allows_ai_quiz
-                        ? `AI Generator Soal Kuis (${plan.max_ai_quiz_credits === null ? "Unlimited" : `${plan.max_ai_quiz_credits} Credit/bln`})`
+                        ? `AI Generator Soal Kuis (${plan.max_ai_quiz_credits === null ? "Unlimited" : `${plan.max_ai_quiz_credits.toLocaleString("id-ID")} Credit/bln`})`
                         : "AI Generator Soal Kuis",
                     },
                     {

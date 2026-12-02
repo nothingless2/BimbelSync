@@ -368,7 +368,7 @@ export default function QuizDetailClientPage({
                   {creditStatusState.allowed
                     ? creditStatusState.isUnlimited
                       ? "Unlimited"
-                      : `${creditStatusState.remaining ?? 0}x`
+                      : `${(creditStatusState.remaining ?? 0).toLocaleString("id-ID")} Credit`
                     : "Pro"}
                 </span>
               </button>

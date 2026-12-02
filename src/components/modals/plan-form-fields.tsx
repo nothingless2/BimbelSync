@@ -306,14 +306,14 @@ export function PlanFormFields({
           <ConditionalQuotaFeatureCard
             checkboxName="allows_ai_quiz"
             title="AI Generator Soal Kuis (Gemini)"
-            description="Buat butir soal pilihan ganda otomatis dengan AI (khusus paket Pro atau sesuai kuota bulanan)"
+            description="Buat butir soal pilihan ganda otomatis dengan AI (potongan 10 Credit per 1x generate)"
             defaultEnabled={!!initialValues?.allows_ai_quiz}
             quotaName="max_ai_quiz_credits"
             unlimitedName="max_ai_quiz_credits_unlimited"
             quotaLabel="Maks. Credit AI / Bulan"
             defaultQuota={initialValues?.max_ai_quiz_credits}
             defaultUnlimited={!isCreate && initialValues?.max_ai_quiz_credits === null}
-            placeholder="Contoh: 50"
+            placeholder="Contoh: 1000"
           />
 
           <ConditionalQuotaFeatureCard

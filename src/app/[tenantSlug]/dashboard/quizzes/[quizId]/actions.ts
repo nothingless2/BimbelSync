@@ -3,7 +3,11 @@
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requireStaffSession } from "@/lib/session";
-import { assertFeatureAccess, getAiQuizCreditStatus } from "@/lib/subscription";
+import {
+  assertFeatureAccess,
+  getAiQuizCreditStatus,
+  AI_QUIZ_CREDIT_COST,
+} from "@/lib/subscription";
 import {
   generateQuizQuestionsWithGemini,
   type GeneratedQuizQuestion,
@@ -281,7 +285,7 @@ export async function generateAiQuizQuestionsAction(data: {
           academy_id: session.academy_id,
           quiz_id: quiz.id,
           staff_id: session.id,
-          credits_used: 1,
+          credits_used: AI_QUIZ_CREDIT_COST,
           questions_generated: generated.questions.length,
           is_trial: txStatus.isTrial,
           topic: trimmedTopic.slice(0, 200),

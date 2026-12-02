@@ -389,7 +389,7 @@ export default function TenantDetailClientPage({ academy, plans, invoices, audit
               label: overviewStats.features.aiQuiz
                 ? overviewStats.features.aiQuizCreditsLimit === null
                   ? "AI Generator Soal (Unlimited)"
-                  : `AI Generator Soal (${overviewStats.features.aiQuizCreditsLimit} Credit/bln)`
+                  : `AI Generator Soal (${overviewStats.features.aiQuizCreditsLimit.toLocaleString("id-ID")} Credit/bln)`
                 : "AI Generator Soal (Gemini)",
               active: overviewStats.features.aiQuiz,
             },

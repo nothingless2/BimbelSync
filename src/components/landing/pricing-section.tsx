@@ -138,7 +138,7 @@ const DEFAULT_PLANS: Plan[] = [
     allows_audit_trail: true,
     max_learning_materials: null,
     max_installment_terms: null,
-    max_ai_quiz_credits: 50,
+    max_ai_quiz_credits: 1000,
     discount_6_months: 10,
     discount_12_months: 20,
     additional_features: ["Priority Support", "Bantuan Setup & Import Data Awal"],
@@ -161,7 +161,7 @@ function buildDynamicPlanFeatures(plan: Plan): string[] {
     features.push(
       plan.max_ai_quiz_credits === null || plan.max_ai_quiz_credits === undefined
         ? "AI Generator Soal Kuis (Unlimited Credit)"
-        : `AI Generator Soal Kuis (${plan.max_ai_quiz_credits} Credit/bln)`
+        : `AI Generator Soal Kuis (${plan.max_ai_quiz_credits.toLocaleString("id-ID")} Credit/bln)`
     );
   }
   if (plan.allows_learning_materials !== false) {
@@ -527,7 +527,7 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
                       <td key={p.id} className="py-3 px-2 md:py-5 md:px-6 text-center font-medium text-xs md:text-sm text-slate-700">
                         {p.max_ai_quiz_credits === null || p.max_ai_quiz_credits === undefined
                           ? "Unlimited Credit"
-                          : `${p.max_ai_quiz_credits} Credit/bln`}
+                          : `${p.max_ai_quiz_credits.toLocaleString("id-ID")} Credit/bln`}
                       </td>
                     );
                   })}
