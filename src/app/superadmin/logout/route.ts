@@ -8,6 +8,10 @@ export async function GET(request: Request) {
     name: "bimbelsync_session",
     path: "/",
   });
+  cookieStore.delete({
+    name: "sb-access-token",
+    path: "/",
+  });
 
   const response = NextResponse.redirect(new URL("/superadmin/login", request.url));
   
