@@ -22,15 +22,15 @@ async function main() {
       allows_qr_attendance: false,
       allows_erapor: true,
       allows_quizzes: false,
-      allows_learning_materials: true,
+      allows_learning_materials: false,
       allows_audit_trail: false,
-      max_learning_materials: 10,
+      max_learning_materials: null,
       max_installment_terms: null,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 10 Modul)"
+        "Standard Support"
       ]
     },
     create: {
@@ -48,15 +48,15 @@ async function main() {
       allows_qr_attendance: false,
       allows_erapor: true,
       allows_quizzes: false,
-      allows_learning_materials: true,
+      allows_learning_materials: false,
       allows_audit_trail: false,
-      max_learning_materials: 10,
+      max_learning_materials: null,
       max_installment_terms: null,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 10 Modul)"
+        "Standard Support"
       ]
     },
   });
@@ -78,14 +78,15 @@ async function main() {
       allows_quizzes: true,
       allows_learning_materials: true,
       allows_audit_trail: false,
-      max_learning_materials: 25,
+      max_learning_materials: 100,
       max_installment_terms: null,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 25 Modul)"
+        "Materi Belajar (Maks. 100 Modul)",
+        "Standard Support"
       ]
     },
     create: {
@@ -105,14 +106,15 @@ async function main() {
       allows_quizzes: true,
       allows_learning_materials: true,
       allows_audit_trail: false,
-      max_learning_materials: 25,
+      max_learning_materials: 100,
       max_installment_terms: null,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 25 Modul)"
+        "Materi Belajar (Maks. 100 Modul)",
+        "Standard Support"
       ]
     },
   });
@@ -122,8 +124,8 @@ async function main() {
     update: {
       price: 349000,
       max_students: 200,
-      max_staff: 10,
-      max_rooms: 6,
+      max_staff: 12,
+      max_rooms: 8,
       discount_6_months: 10,
       discount_12_months: 20,
       allows_installment: true,
@@ -134,14 +136,15 @@ async function main() {
       allows_quizzes: true,
       allows_learning_materials: true,
       allows_audit_trail: false,
-      max_learning_materials: 50,
+      max_learning_materials: 300,
       max_installment_terms: 3,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 50 Modul)"
+        "Materi Belajar (Maks. 300 Modul)",
+        "Priority Support"
       ]
     },
     create: {
@@ -149,8 +152,8 @@ async function main() {
       name: 'Growth',
       price: 349000,
       max_students: 200,
-      max_staff: 10,
-      max_rooms: 6,
+      max_staff: 12,
+      max_rooms: 8,
       discount_6_months: 10,
       discount_12_months: 20,
       allows_installment: true,
@@ -161,14 +164,15 @@ async function main() {
       allows_quizzes: true,
       allows_learning_materials: true,
       allows_audit_trail: false,
-      max_learning_materials: 50,
+      max_learning_materials: 300,
       max_installment_terms: 3,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 50 Modul)"
+        "Materi Belajar (Maks. 300 Modul)",
+        "Priority Support"
       ]
     },
   });
@@ -178,8 +182,8 @@ async function main() {
     update: {
       price: 699000,
       max_students: 500,
-      max_staff: 25,
-      max_rooms: 15,
+      max_staff: 30,
+      max_rooms: 20,
       discount_6_months: 10,
       discount_12_months: 20,
       allows_installment: true,
@@ -199,7 +203,7 @@ async function main() {
         "Broadcast Pengumuman Masal",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Unlimited Modul)",
-        "Prioritas Dukungan Teknis"
+        "Priority Support"
       ]
     },
     create: {
@@ -207,8 +211,8 @@ async function main() {
       name: 'Pro',
       price: 699000,
       max_students: 500,
-      max_staff: 25,
-      max_rooms: 15,
+      max_staff: 30,
+      max_rooms: 20,
       discount_6_months: 10,
       discount_12_months: 20,
       allows_installment: true,
@@ -228,7 +232,7 @@ async function main() {
         "Broadcast Pengumuman Masal",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Unlimited Modul)",
-        "Prioritas Dukungan Teknis"
+        "Priority Support"
       ]
     },
   });
@@ -249,15 +253,15 @@ async function main() {
       allows_qr_attendance: false,
       allows_erapor: true,
       allows_quizzes: false,
-      allows_learning_materials: true,
+      allows_learning_materials: false,
       allows_audit_trail: false,
-      max_learning_materials: 10,
+      max_learning_materials: null,
       max_installment_terms: null,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 10 Modul)"
+        "Standard Support"
       ]
     }
   });
@@ -279,14 +283,15 @@ async function main() {
       allows_quizzes: true,
       allows_learning_materials: true,
       allows_audit_trail: false,
-      max_learning_materials: 25,
+      max_learning_materials: 100,
       max_installment_terms: null,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 25 Modul)"
+        "Materi Belajar (Maks. 100 Modul)",
+        "Standard Support"
       ]
     }
   });
@@ -296,8 +301,8 @@ async function main() {
     data: {
       price: 349000,
       max_students: 200,
-      max_staff: 10,
-      max_rooms: 6,
+      max_staff: 12,
+      max_rooms: 8,
       discount_6_months: 10,
       discount_12_months: 20,
       allows_installment: true,
@@ -308,14 +313,15 @@ async function main() {
       allows_quizzes: true,
       allows_learning_materials: true,
       allows_audit_trail: false,
-      max_learning_materials: 50,
+      max_learning_materials: 300,
       max_installment_terms: 3,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 50 Modul)"
+        "Materi Belajar (Maks. 300 Modul)",
+        "Priority Support"
       ]
     }
   });
@@ -325,8 +331,8 @@ async function main() {
     data: {
       price: 699000,
       max_students: 500,
-      max_staff: 25,
-      max_rooms: 15,
+      max_staff: 30,
+      max_rooms: 20,
       discount_6_months: 10,
       discount_12_months: 20,
       allows_installment: true,
@@ -346,7 +352,7 @@ async function main() {
         "Broadcast Pengumuman Masal",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Unlimited Modul)",
-        "Prioritas Dukungan Teknis"
+        "Priority Support"
       ]
     }
   });

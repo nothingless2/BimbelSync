@@ -422,7 +422,7 @@ export function PlanFormFields({
                 name="additional_features[]"
                 value={feat}
                 onChange={(e) => updateFeature(idx, e.target.value)}
-                placeholder="Misal: Prioritas Dukungan Teknis 24/7"
+                placeholder="Misal: Priority Support"
                 className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm text-slate-900 dark:text-white"
               />
               <button

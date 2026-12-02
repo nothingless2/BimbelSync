@@ -99,9 +99,9 @@ export function getMaxLearningMaterials(
 ): number | null {
   if (typeof planOrName === "string") {
     const name = planOrName.trim().toLowerCase();
-    if (name === "lite") return 10;
-    if (name === "starter") return 25;
-    if (name === "growth") return 50;
+    if (name === "lite") return 0;
+    if (name === "starter") return 100;
+    if (name === "growth") return 300;
     return null;
   }
 
@@ -122,9 +122,9 @@ export function getMaxLearningMaterials(
   }
 
   const name = (planOrName.name || "").trim().toLowerCase();
-  if (name === "lite") return 10;
-  if (name === "starter") return 25;
-  if (name === "growth") return 50;
+  if (name === "lite") return 0;
+  if (name === "starter") return 100;
+  if (name === "growth") return 300;
   return null;
 }
 

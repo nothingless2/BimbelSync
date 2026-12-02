@@ -68,7 +68,7 @@ export default function SupportClientPage({ tenantSlug, staffEmail }: { tenantSl
           </div>
           <h3 className="text-xl font-bold mb-2 relative z-10">Hubungi Kami</h3>
           <p className="text-blue-100 text-sm mb-6 relative z-10">
-            Tim Support BimbelSync siap membantu kendala operasional Anda 24/7.
+            Tim Support BimbelSync siap membantu kendala operasional bimbel Anda.
           </p>
           
           <div className="space-y-4 relative z-10">

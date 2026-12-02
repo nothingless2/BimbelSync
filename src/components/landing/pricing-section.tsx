@@ -68,13 +68,13 @@ const DEFAULT_PLANS: Plan[] = [
     allows_qr_attendance: false,
     allows_erapor: true,
     allows_quizzes: false,
-    allows_learning_materials: true,
+    allows_learning_materials: false,
     allows_audit_trail: false,
-    max_learning_materials: 10,
+    max_learning_materials: null,
     max_installment_terms: null,
     discount_6_months: 10,
     discount_12_months: 20,
-    additional_features: [],
+    additional_features: ["Standard Support"],
   },
   {
     id: "plan-starter",
@@ -91,19 +91,19 @@ const DEFAULT_PLANS: Plan[] = [
     allows_quizzes: true,
     allows_learning_materials: true,
     allows_audit_trail: false,
-    max_learning_materials: 25,
+    max_learning_materials: 100,
     max_installment_terms: null,
     discount_6_months: 10,
     discount_12_months: 20,
-    additional_features: [],
+    additional_features: ["Standard Support"],
   },
   {
     id: "plan-growth",
     name: "Growth",
     price: 349000,
     max_students: 200,
-    max_staff: 10,
-    max_rooms: 6,
+    max_staff: 12,
+    max_rooms: 8,
     allows_installment: true,
     allows_automated_email: true,
     allows_broadcast_email: false,
@@ -112,19 +112,19 @@ const DEFAULT_PLANS: Plan[] = [
     allows_quizzes: true,
     allows_learning_materials: true,
     allows_audit_trail: false,
-    max_learning_materials: 50,
+    max_learning_materials: 300,
     max_installment_terms: 3,
     discount_6_months: 10,
     discount_12_months: 20,
-    additional_features: [],
+    additional_features: ["Priority Support"],
   },
   {
     id: "plan-pro",
     name: "Pro",
     price: 699000,
     max_students: 500,
-    max_staff: 25,
-    max_rooms: 15,
+    max_staff: 30,
+    max_rooms: 20,
     allows_installment: true,
     allows_automated_email: true,
     allows_broadcast_email: true,
@@ -137,7 +137,7 @@ const DEFAULT_PLANS: Plan[] = [
     max_installment_terms: null,
     discount_6_months: 10,
     discount_12_months: 20,
-    additional_features: ["Prioritas Dukungan Teknis 24/7"],
+    additional_features: ["Priority Support"],
   },
 ];
 
@@ -546,12 +546,24 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-3 px-3 md:py-5 md:px-8">Prioritas Dukungan Teknis 24/7</td>
+                  <td className="py-3 px-3 md:py-5 md:px-8">Dukungan Teknis (Support)</td>
                   {displayPlans.map((p) => {
-                    const isPro = p.name.trim().toLowerCase() === "pro";
+                    const hasPriorityFromExtra = (p.additional_features || []).some(
+                      (f) => f.toLowerCase().includes("priority") || f.toLowerCase().includes("prioritas")
+                    );
+                    const hasStandardFromExtra = (p.additional_features || []).some((f) =>
+                      f.toLowerCase().includes("standard")
+                    );
+                    const isPriority =
+                      hasPriorityFromExtra ||
+                      (!hasStandardFromExtra && (p.allows_qr_attendance || p.allows_automated_email || p.allows_audit_trail));
                     return (
-                      <td key={p.id} className="py-3 px-2 md:py-5 md:px-6 text-center">
-                        {isPro ? <Check className="w-5 h-5 text-green-500 mx-auto" /> : <X className="w-4 h-4 text-slate-300 mx-auto" />}
+                      <td key={p.id} className="py-3 px-2 md:py-5 md:px-6 text-center font-medium text-xs md:text-sm">
+                        {isPriority ? (
+                          <span className="text-blue-600 font-semibold">Priority Support</span>
+                        ) : (
+                          <span className="text-slate-600">Standard Support</span>
+                        )}
                       </td>
                     );
                   })}

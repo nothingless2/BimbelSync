@@ -41,7 +41,7 @@ export async function createMaterialAction(data: {
       const maxMaterials = getMaxLearningMaterials(sub.plan);
       if (maxMaterials !== null) {
         const currentCount = await prisma.learningMaterial.count({
-          where: { academy_id: session.academy_id }
+          where: { academy_id: session.academy_id, deleted_at: null }
         });
         if (currentCount >= maxMaterials) {
           return {
