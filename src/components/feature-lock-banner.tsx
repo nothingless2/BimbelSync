@@ -10,6 +10,7 @@ interface FeatureLockBannerProps {
   tenantSlug: string;
   currentPlanName?: string;
   readOnlyNotice?: boolean;
+  embedded?: boolean;
 }
 
 export function FeatureLockBanner({
@@ -19,6 +20,7 @@ export function FeatureLockBanner({
   tenantSlug,
   currentPlanName,
   readOnlyNotice = false,
+  embedded = false,
 }: FeatureLockBannerProps) {
   const targetPlanLabel = requiredPlan || "Lebih Tinggi";
   const targetPlan = requiredPlan ? requiredPlan.toLowerCase() : "lebih tinggi";
@@ -59,7 +61,7 @@ export function FeatureLockBanner({
   }
 
   return (
-    <div className="min-h-[420px] flex items-center justify-center p-6">
+    <div className={embedded ? "py-2 flex items-center justify-center" : "min-h-[420px] flex items-center justify-center p-6"}>
       <div className="max-w-md w-full text-center bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl relative overflow-hidden">
         {/* Glow decoration */}
         <div className="absolute top-0 right-1/2 translate-x-1/2 -mt-16 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
