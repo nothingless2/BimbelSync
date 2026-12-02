@@ -187,7 +187,7 @@ export function AiQuizGeneratorModal({
                 )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Buat soal pilihan ganda beserta kunci jawaban &amp; pembahasan otomatis dengan Gemini AI.
+                Buat soal pilihan ganda beserta kunci jawaban &amp; pembahasan otomatis dengan AI.
               </p>
             </div>
           </div>

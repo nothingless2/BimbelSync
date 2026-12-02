@@ -37,7 +37,7 @@ export async function generateQuizQuestionsWithGemini(
       severity: "CRITICAL",
     });
     throw new Error(
-      "API Key Google Gemini (GEMINI_API_KEY) belum dikonfigurasi di server (.env). Hubungi administrator sistem."
+      "Layanan AI Generator belum dikonfigurasi di server. Hubungi administrator sistem."
     );
   }
 
@@ -121,7 +121,7 @@ export async function generateQuizQuestionsWithGemini(
       details: `Model: ${model}`,
       severity: "CRITICAL",
     });
-    throw new Error("Gagal menghubungi layanan AI Gemini. Silakan coba kembali.");
+    throw new Error("Gagal menghubungi layanan AI. Silakan coba kembali.");
   }
 
   if (!response.ok) {
@@ -134,7 +134,7 @@ export async function generateQuizQuestionsWithGemini(
         details: `Model: ${model} | ${errBody}`,
         severity: "CRITICAL",
       });
-      throw new Error("API Key Google Gemini tidak valid atau belum memiliki akses.");
+      throw new Error("Layanan AI sedang terkendala otorisasi. Hubungi administrator sistem.");
     }
     if (response.status === 429) {
       await notifyCriticalSystemError({
@@ -143,7 +143,7 @@ export async function generateQuizQuestionsWithGemini(
         details: `Model: ${model} | ${errBody}`,
         severity: "WARNING",
       });
-      throw new Error("Batas rate limit Google Gemini tercapai. Silakan coba beberapa saat lagi.");
+      throw new Error("Layanan AI sedang sibuk (rate limit). Silakan coba beberapa saat lagi.");
     }
     await notifyCriticalSystemError({
       source: "AI Quiz Generator (Gemini API)",
@@ -151,7 +151,7 @@ export async function generateQuizQuestionsWithGemini(
       details: `Model: ${model} | ${errBody}`,
       severity: "CRITICAL",
     });
-    throw new Error("Gagal menghubungi layanan AI Gemini. Silakan coba kembali.");
+    throw new Error("Gagal menghubungi layanan AI. Silakan coba kembali.");
   }
 
   const payload = await response.json();

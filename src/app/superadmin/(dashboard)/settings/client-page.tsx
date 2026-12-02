@@ -743,7 +743,7 @@ export default function SettingsClientPage({
                 Kuota Credit AI Generator Kuis (Masa Trial 14 Hari)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Atur jumlah maksimal kesempatan generate soal kuis dengan Gemini AI selama bimbel berada pada masa Trial.
+                Atur jumlah maksimal kesempatan generate soal kuis dengan AI selama bimbel berada pada masa Trial.
                 Setelah masa Trial berakhir, akses AI otomatis mengikuti paket berlangganan (eksklusif paket Pro).
               </p>
             </div>

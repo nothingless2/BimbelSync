@@ -514,7 +514,7 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
                   ))}
                 </tr>
                 <tr className="border-b border-slate-100">
-                  <td className="py-3 px-3 md:py-5 md:px-8">AI Generator Soal Kuis (Gemini)</td>
+                  <td className="py-3 px-3 md:py-5 md:px-8">AI Generator Soal Kuis</td>
                   {displayPlans.map((p) => {
                     if (!p.allows_ai_quiz) {
                       return (
