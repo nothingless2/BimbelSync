@@ -203,7 +203,7 @@ export async function sendDailyDigestNowAction(): Promise<{
   if ("error" in auth) return { error: auth.error };
 
   try {
-    const { gatherAndSendDailyDigest } = await import("@/app/api/cron/superadmin-digest/route");
+    const { gatherAndSendDailyDigest } = await import("@/lib/superadmin-digest");
     const result = await gatherAndSendDailyDigest();
 
     if (!result.telegramResult.sent) {
