@@ -6,6 +6,7 @@ import crypto from "crypto";
 import { validatePassword, encryptOtpPending } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { sendOtpEmail } from "@/lib/email";
+import { notifyCriticalSystemError } from "@/lib/telegram";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
@@ -132,7 +133,15 @@ export async function registerAcademyAction(prevState: any, formData: FormData) 
     }
 
     // 5. Kirim Email Berisi Kode OTP
-    await sendOtpEmail(adminEmail, otpCode, adminName);
+    const otpRes = await sendOtpEmail(adminEmail, otpCode, adminName);
+    if (!otpRes.success) {
+      await notifyCriticalSystemError({
+        source: "Register: Email OTP Delivery",
+        message: otpRes.error || "Gagal mengirim email kode OTP pendaftaran.",
+        details: `Email: ${adminEmail}`,
+        severity: "CRITICAL",
+      });
+    }
 
     // 6. Simpan Token Sesi Verifikasi Terenkripsi di HttpOnly Cookie
     // (Mencegah kebocoran email di URL query string - OWASP PII Protection)
@@ -148,6 +157,11 @@ export async function registerAcademyAction(prevState: any, formData: FormData) 
 
   } catch (error: any) {
     console.error("Register Account Error:", error);
+    await notifyCriticalSystemError({
+      source: "Register: registerAcademyAction",
+      message: error?.message || "Unexpected error saat registrasi akun bimbel.",
+      severity: "CRITICAL",
+    });
     return { error: "Terjadi kesalahan internal. Silakan coba lagi." };
   }
 

@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { encrypt, decrypt } from "@/lib/auth";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { notifyNewTrialAcademy, notifyCriticalSystemError } from "@/lib/telegram";
 
 export async function setupAcademyAction(prevState: any, formData: FormData) {
   // 1. Validasi Sesi Pengguna
@@ -143,8 +144,29 @@ export async function setupAcademyAction(prevState: any, formData: FormData) {
       path: "/",
     });
 
+    // 7b. Kirim notifikasi instan ke Telegram Superadmin (non-blocking)
+    try {
+      await notifyNewTrialAcademy({
+        academyName: newAcademy.name,
+        pathUrl: newAcademy.path_url,
+        adminName: staff.name || "Admin Bimbel",
+        adminEmail: staff.email,
+        adminPhone: staff.phone,
+        planName: proPlan.name,
+        trialDueDate,
+      });
+    } catch (tgErr) {
+      console.error("Telegram notification error (onboarding):", tgErr);
+    }
+
   } catch (error: any) {
     console.error("Setup Academy Error:", error);
+    await notifyCriticalSystemError({
+      source: "Onboarding: setupAcademyAction",
+      message: error?.message || "Gagal setup bimbel baru saat onboarding.",
+      details: `Slug: ${pathUrl}`,
+      severity: "CRITICAL",
+    });
     return { error: "Terjadi kesalahan internal. Silakan coba lagi." };
   }
 

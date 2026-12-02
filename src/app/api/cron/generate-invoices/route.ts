@@ -7,6 +7,7 @@ import { createAuditLog } from "@/lib/audit";
 import { decrypt } from "@/lib/auth";
 import { cookies } from "next/headers";
 import { checkAndCompleteEnrollment } from "@/lib/enrollment-completion";
+import { notifyCriticalSystemError } from "@/lib/telegram";
 
 // [FIX C1] Startup guard: lempar error jika CRON_SECRET tidak dikonfigurasi di .env
 const CRON_SECRET = process.env.CRON_SECRET;
@@ -303,8 +304,13 @@ export async function POST(request: Request) {
       emailsSent: emailSentCount,
     });
 
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error generating invoices:", error);
+    await notifyCriticalSystemError({
+      source: "Cron: /api/cron/generate-invoices",
+      message: error?.message || "Gagal memproses automasi tagihan.",
+      severity: "CRITICAL",
+    });
     return NextResponse.json({ success: false, error: "Gagal memproses automasi tagihan." }, { status: 500 });
   }
 }

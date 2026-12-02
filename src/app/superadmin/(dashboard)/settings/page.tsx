@@ -16,8 +16,16 @@ export default async function SuperadminSettingsPage() {
   const stats = await getRetentionStats();
 
   const { getTrialAiQuizCredits } = await import("@/lib/platform-settings");
+  const { isTelegramConfigured } = await import("@/lib/telegram");
   const trialAiCredits = await getTrialAiQuizCredits();
+  const telegramStatus = isTelegramConfigured();
 
-  return <SettingsClientPage stats={stats} trialAiCredits={trialAiCredits} />;
+  return (
+    <SettingsClientPage
+      stats={stats}
+      trialAiCredits={trialAiCredits}
+      telegramStatus={telegramStatus}
+    />
+  );
 }
 

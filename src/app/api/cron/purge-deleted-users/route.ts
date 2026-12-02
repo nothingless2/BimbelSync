@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { purgeExpiredTenantUsers } from "@/lib/user-cleanup";
 import { cookies } from "next/headers";
 import { decrypt } from "@/lib/auth";
+import { notifyCriticalSystemError } from "@/lib/telegram";
 
 // [FIX C1] Startup guard: lempar error jika CRON_SECRET tidak dikonfigurasi di .env
 const CRON_SECRET = process.env.CRON_SECRET;
@@ -47,6 +48,11 @@ async function handlePurgeRequest(request: Request) {
     });
   } catch (error: any) {
     console.error("Cron purge-deleted-users error:", error);
+    await notifyCriticalSystemError({
+      source: "Cron: /api/cron/purge-deleted-users",
+      message: error?.message || "Unknown error saat purge data kadaluarsa.",
+      severity: "CRITICAL",
+    });
     return NextResponse.json(
       { error: "Internal Server Error", message: error?.message || "Unknown error" },
       { status: 500 }

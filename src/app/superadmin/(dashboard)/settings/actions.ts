@@ -158,3 +158,66 @@ export async function saveTrialAiCreditsAction(formData: FormData): Promise<{
     return { error: error?.message || "Gagal menyimpan pengaturan credit AI masa Trial." };
   }
 }
+
+export async function sendTestTelegramAction(): Promise<{
+  success?: boolean;
+  error?: string;
+  message?: string;
+}> {
+  const auth = await requireSuperadminSession();
+  if ("error" in auth) return { error: auth.error };
+
+  const { sendTelegramAlert } = await import("@/lib/telegram");
+  const nowStr = new Date().toLocaleString("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+  const res = await sendTelegramAlert(
+    [
+      "🔔 <b>Tes Notifikasi Telegram — BimbelSync</b>",
+      "",
+      "Koneksi Bot Telegram Superadmin berhasil terhubung!",
+      `🕒 <i>${nowStr}</i>`,
+    ].join("\n")
+  );
+
+  if (!res.sent) {
+    return {
+      error: res.error || "Gagal mengirim pesan tes ke Telegram.",
+    };
+  }
+
+  return {
+    success: true,
+    message: "Pesan tes berhasil dikirim! Silakan cek Telegram di HP Anda.",
+  };
+}
+
+export async function sendDailyDigestNowAction(): Promise<{
+  success?: boolean;
+  error?: string;
+  message?: string;
+}> {
+  const auth = await requireSuperadminSession();
+  if ("error" in auth) return { error: auth.error };
+
+  try {
+    const { gatherAndSendDailyDigest } = await import("@/app/api/cron/superadmin-digest/route");
+    const result = await gatherAndSendDailyDigest();
+
+    if (!result.telegramResult.sent) {
+      return {
+        error: result.telegramResult.error || "Gagal mengirim ringkasan harian ke Telegram.",
+      };
+    }
+
+    return {
+      success: true,
+      message: `Ringkasan harian terkirim (${result.stats.newTrialsRecent} trial baru, ${result.stats.expiringTrialCount} trial akan berakhir, ${result.stats.pendingProofCount} menunggu verifikasi).`,
+    };
+  } catch (error: any) {
+    console.error("Send daily digest manual error:", error);
+    return { error: error?.message || "Gagal memproses ringkasan harian." };
+  }
+}

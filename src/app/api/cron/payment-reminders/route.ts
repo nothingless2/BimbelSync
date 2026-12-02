@@ -8,6 +8,7 @@ import { getTenantSmtpConfig, sendTenantEmail, renderInvoiceEmailTemplate } from
 import { createAuditLog } from "@/lib/audit";
 import { decrypt } from "@/lib/auth";
 import { cookies } from "next/headers";
+import { notifyCriticalSystemError } from "@/lib/telegram";
 
 // [FIX C1] Startup guard: lempar error jika CRON_SECRET tidak dikonfigurasi di .env
 const CRON_SECRET = process.env.CRON_SECRET;
@@ -170,8 +171,13 @@ export async function POST(request: Request) {
       sentH3: totalSentH3,
       sentH1: totalSentH1,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error running automated payment reminders cron:", error);
+    await notifyCriticalSystemError({
+      source: "Cron: /api/cron/payment-reminders",
+      message: error?.message || "Gagal memproses pengingat tagihan otomatis.",
+      severity: "CRITICAL",
+    });
     return NextResponse.json(
       { success: false, error: "Gagal memproses pengingat tagihan otomatis." },
       { status: 500 }

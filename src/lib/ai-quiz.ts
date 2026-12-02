@@ -1,3 +1,5 @@
+import { notifyCriticalSystemError } from "@/lib/telegram";
+
 export interface GeneratedQuizQuestion {
   questionText: string;
   options: string[];
@@ -29,6 +31,11 @@ export async function generateQuizQuestionsWithGemini(
 ): Promise<GenerateQuizResult> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
+    await notifyCriticalSystemError({
+      source: "AI Quiz Generator (Gemini)",
+      message: "GEMINI_API_KEY belum dikonfigurasi di environment server (.env).",
+      severity: "CRITICAL",
+    });
     throw new Error(
       "API Key Google Gemini (GEMINI_API_KEY) belum dikonfigurasi di server (.env). Hubungi administrator sistem."
     );
@@ -68,53 +75,82 @@ export async function generateQuizQuestionsWithGemini(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: systemInstruction }],
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
       },
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: userPrompt }],
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemInstruction }],
         },
-      ],
-      generationConfig: {
-        temperature: 0.65,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              questionText: { type: "STRING" },
-              options: {
-                type: "ARRAY",
-                items: { type: "STRING" },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: userPrompt }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.65,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                questionText: { type: "STRING" },
+                options: {
+                  type: "ARRAY",
+                  items: { type: "STRING" },
+                },
+                correctAnswerIndex: { type: "INTEGER" },
+                explanation: { type: "STRING" },
               },
-              correctAnswerIndex: { type: "INTEGER" },
-              explanation: { type: "STRING" },
+              required: ["questionText", "options", "correctAnswerIndex", "explanation"],
             },
-            required: ["questionText", "options", "correctAnswerIndex", "explanation"],
           },
         },
-      },
-    }),
-  });
+      }),
+    });
+  } catch (networkErr: any) {
+    await notifyCriticalSystemError({
+      source: "AI Quiz Generator (Gemini Network)",
+      message: networkErr?.message || "Koneksi ke server Gemini API terputus.",
+      details: `Model: ${model}`,
+      severity: "CRITICAL",
+    });
+    throw new Error("Gagal menghubungi layanan AI Gemini. Silakan coba kembali.");
+  }
 
   if (!response.ok) {
     const errBody = await response.text().catch(() => "");
     console.error("Gemini API error:", response.status, errBody);
     if (response.status === 401 || response.status === 403) {
+      await notifyCriticalSystemError({
+        source: "AI Quiz Generator (Gemini Auth)",
+        message: `HTTP ${response.status}: API Key Gemini tidak valid, kedaluwarsa, atau ditolak.`,
+        details: `Model: ${model} | ${errBody}`,
+        severity: "CRITICAL",
+      });
       throw new Error("API Key Google Gemini tidak valid atau belum memiliki akses.");
     }
     if (response.status === 429) {
+      await notifyCriticalSystemError({
+        source: "AI Quiz Generator (Gemini Quota)",
+        message: "HTTP 429: Batas rate limit / kuota Gemini API tercapai.",
+        details: `Model: ${model} | ${errBody}`,
+        severity: "WARNING",
+      });
       throw new Error("Batas rate limit Google Gemini tercapai. Silakan coba beberapa saat lagi.");
     }
+    await notifyCriticalSystemError({
+      source: "AI Quiz Generator (Gemini API)",
+      message: `HTTP ${response.status} dari Gemini API.`,
+      details: `Model: ${model} | ${errBody}`,
+      severity: "CRITICAL",
+    });
     throw new Error("Gagal menghubungi layanan AI Gemini. Silakan coba kembali.");
   }
 
