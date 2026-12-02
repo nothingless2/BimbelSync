@@ -118,7 +118,7 @@ export default async function LandingPage() {
           </FadeInView>
 
           {/* Video Facade Lite Embed (Replaces heavy iframe) */}
-          <FadeInView direction="up" delay={0.6}>
+          <FadeInView direction="up" delay={0.35} amount="some">
             <VideoFacade videoId="dQw4w9WgXcQ" title="BimbelSync Demo Video" />
           </FadeInView>
         </section>
