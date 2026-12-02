@@ -15,6 +15,9 @@ export default async function SuperadminSettingsPage() {
 
   const stats = await getRetentionStats();
 
-  return <SettingsClientPage stats={stats} />;
+  const { getTrialAiQuizCredits } = await import("@/lib/platform-settings");
+  const trialAiCredits = await getTrialAiQuizCredits();
+
+  return <SettingsClientPage stats={stats} trialAiCredits={trialAiCredits} />;
 }
 

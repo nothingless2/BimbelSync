@@ -22,7 +22,7 @@ export default async function QuizDetailPage({
   const session = await decrypt(sessionCookie);
   if (!session || !session.academy_id) redirect(`/${tenantSlug}/login`);
 
-  const { checkFeatureAccess } = await import("@/lib/subscription");
+  const { checkFeatureAccess, getAiQuizCreditStatus } = await import("@/lib/subscription");
   const { FeatureLockBanner } = await import("@/components/feature-lock-banner");
   const access = await checkFeatureAccess(session.academy_id, "quizzes");
 
@@ -134,6 +134,8 @@ export default async function QuizDetailPage({
     username: en.student.username,
   }));
 
+  const aiCreditStatus = await getAiQuizCreditStatus(session.academy_id);
+
   return (
     <QuizDetailClientPage
       quiz={{
@@ -154,6 +156,7 @@ export default async function QuizDetailPage({
       submissions={submissions}
       enrolledStudents={enrolledStudents}
       tenantSlug={tenantSlug}
+      aiCreditStatus={aiCreditStatus}
     />
   );
 }

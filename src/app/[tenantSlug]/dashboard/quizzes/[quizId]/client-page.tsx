@@ -22,11 +22,13 @@ import {
   Star,
 } from "lucide-react";
 import { AddQuestionModal } from "@/components/modals/add-question-modal";
+import { AiQuizGeneratorModal } from "@/components/modals/ai-quiz-generator-modal";
 import { deleteQuestionAction } from "./actions";
 import { togglePublishQuizAction, toggleReleaseResultsAction } from "../actions";
 import { toast } from "@/components/ui/sonner";
 import { MathText } from "@/components/math-text";
-import { Loader2 } from "lucide-react";
+import type { AiQuizCreditStatus } from "@/lib/subscription";
+import { Loader2, Sparkles as AiSparklesIcon, Lock as AiLockIcon } from "lucide-react";
 
 interface QuestionItem {
   id: string;
@@ -75,6 +77,7 @@ interface QuizDetailProps {
   submissions: SubmissionItem[];
   enrolledStudents: EnrolledStudent[];
   tenantSlug: string;
+  aiCreditStatus: AiQuizCreditStatus;
 }
 
 export default function QuizDetailClientPage({
@@ -83,9 +86,13 @@ export default function QuizDetailClientPage({
   submissions,
   enrolledStudents,
   tenantSlug,
+  aiCreditStatus,
 }: QuizDetailProps) {
   const [activeTab, setActiveTab] = useState<"questions" | "submissions">("questions");
   const [isQuestionModalOpen, setIsQuestionModalOpen] = useState(false);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [creditStatusState, setCreditStatusState] =
+    useState<AiQuizCreditStatus>(aiCreditStatus);
   const [editingQuestion, setEditingQuestion] = useState<QuestionItem | null>(null);
   const [deletingQuestionId, setDeletingQuestionId] = useState<string | null>(null);
   const [isTogglingPublish, setIsTogglingPublish] = useState(false);
@@ -326,7 +333,7 @@ export default function QuizDetailClientPage({
       {/* Tab 1: Questions Management */}
       {activeTab === "questions" && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                 Daftar Butir Soal ({questions.length})
@@ -335,13 +342,44 @@ export default function QuizDetailClientPage({
                 Soal pilihan ganda yang akan dikerjakan siswa secara interaktif.
               </p>
             </div>
-            <button
-              onClick={handleOpenAddQuestion}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm shadow-blue-500/20"
-            >
-              <Plus size={16} />
-              <span>Tambah Butir Soal</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsAiModalOpen(true)}
+                className={`px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 border ${
+                  creditStatusState.allowed
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white border-transparent shadow-sm shadow-violet-500/20"
+                    : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
+                }`}
+              >
+                {creditStatusState.allowed ? (
+                  <AiSparklesIcon size={15} />
+                ) : (
+                  <AiLockIcon size={14} className="text-amber-500" />
+                )}
+                <span>Buat Soal dengan AI</span>
+                <span
+                  className={`ml-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                    creditStatusState.allowed
+                      ? "bg-white/20 text-white"
+                      : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                  }`}
+                >
+                  {creditStatusState.allowed
+                    ? creditStatusState.isUnlimited
+                      ? "Unlimited"
+                      : `${creditStatusState.remaining ?? 0}x`
+                    : "Pro"}
+                </span>
+              </button>
+              <button
+                onClick={handleOpenAddQuestion}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm shadow-blue-500/20"
+              >
+                <Plus size={16} />
+                <span>Tambah Butir Soal</span>
+              </button>
+            </div>
           </div>
 
           {questions.length === 0 ? (
@@ -351,15 +389,33 @@ export default function QuizDetailClientPage({
                 Belum ada butir soal di kuis ini
               </h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                Klik tombol &quot;Tambah Butir Soal&quot; untuk memasukkan pertanyaan pilihan ganda, opsi jawaban, dan kunci nilai.
+                Klik tombol &quot;Tambah Butir Soal&quot; atau gunakan AI Generator untuk menyusun soal pilihan ganda otomatis.
               </p>
-              <button
-                onClick={handleOpenAddQuestion}
-                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition"
-              >
-                <Plus size={16} />
-                Tambah Butir Soal Pertama
-              </button>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsAiModalOpen(true)}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border ${
+                    creditStatusState.allowed
+                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white border-transparent shadow-sm shadow-violet-500/20"
+                      : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  {creditStatusState.allowed ? (
+                    <AiSparklesIcon size={15} />
+                  ) : (
+                    <AiLockIcon size={14} className="text-amber-500" />
+                  )}
+                  Buat Soal dengan AI
+                </button>
+                <button
+                  onClick={handleOpenAddQuestion}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition"
+                >
+                  <Plus size={16} />
+                  Tambah Butir Soal Pertama
+                </button>
+              </div>
             </div>
           ) : (
             <div className="space-y-3.5">
@@ -621,6 +677,18 @@ export default function QuizDetailClientPage({
         quizId={quiz.id}
         tenantSlug={tenantSlug}
         initialData={editingQuestion}
+      />
+
+      {/* AI Quiz Generator Modal */}
+      <AiQuizGeneratorModal
+        isOpen={isAiModalOpen}
+        onClose={() => setIsAiModalOpen(false)}
+        quizId={quiz.id}
+        quizTitle={quiz.title}
+        programName={quiz.programName}
+        tenantSlug={tenantSlug}
+        initialCreditStatus={creditStatusState}
+        onCreditStatusChange={(nextStatus) => setCreditStatusState(nextStatus)}
       />
     </div>
   );

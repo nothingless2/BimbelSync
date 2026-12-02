@@ -2,7 +2,11 @@
 
 import prisma from "@/lib/prisma";
 import { requireSuperadminSession } from "@/lib/session";
-import { saveDataRetentionConfig, DataRetentionConfig } from "@/lib/platform-settings";
+import {
+  saveDataRetentionConfig,
+  DataRetentionConfig,
+  saveTrialAiQuizCredits,
+} from "@/lib/platform-settings";
 import { purgeExpiredTenantUsers, PurgeResult } from "@/lib/user-cleanup";
 import { revalidatePath } from "next/cache";
 
@@ -108,5 +112,49 @@ export async function executeManualPurgeAction(): Promise<{
   } catch (error: any) {
     console.error("Manual purge error:", error);
     return { error: error?.message || "Gagal menjalankan pembersihan data." };
+  }
+}
+
+export async function saveTrialAiCreditsAction(formData: FormData): Promise<{
+  success?: boolean;
+  error?: string;
+  message?: string;
+  credits?: number;
+}> {
+  const auth = await requireSuperadminSession();
+  if ("error" in auth) return { error: auth.error };
+
+  const rawCredits = parseInt(formData.get("trial_ai_quiz_credits") as string, 10);
+  if (isNaN(rawCredits) || rawCredits < 0 || rawCredits > 1000) {
+    return { error: "Batas credit AI masa Trial harus berupa angka antara 0 hingga 1.000." };
+  }
+
+  const creditsToSave = Math.max(0, Math.floor(rawCredits));
+
+  try {
+    await saveTrialAiQuizCredits(creditsToSave);
+
+    try {
+      await prisma.auditLog.create({
+        data: {
+          superadmin_id: auth.session.id,
+          action: "UPDATE_TRIAL_AI_CREDITS",
+          entity_type: "PlatformSetting",
+          details: { trial_ai_quiz_credits: creditsToSave },
+        },
+      });
+    } catch (auditErr) {
+      console.error("Audit log trial AI credits warning:", auditErr);
+    }
+
+    revalidatePath("/superadmin/settings");
+    return {
+      success: true,
+      credits: creditsToSave,
+      message: `Kuota credit AI masa Trial berhasil disimpan menjadi ${creditsToSave}x generate.`,
+    };
+  } catch (error: any) {
+    console.error("Save trial AI credits error:", error);
+    return { error: error?.message || "Gagal menyimpan pengaturan credit AI masa Trial." };
   }
 }

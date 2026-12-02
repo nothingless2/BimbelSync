@@ -48,8 +48,20 @@ function parsePlanFormData(formData: FormData) {
   const allowsQrAttendance = formData.get("allows_qr_attendance") === "on";
   const allowsErapor = formData.get("allows_erapor") === "on";
   const allowsQuizzes = formData.get("allows_quizzes") === "on";
+  const allowsAiQuiz = formData.get("allows_ai_quiz") === "on";
   const allowsLearningMaterials = formData.get("allows_learning_materials") === "on";
   const allowsAuditTrail = formData.get("allows_audit_trail") === "on";
+
+  let maxAiQuizCredits: number | null = null;
+  if (allowsAiQuiz) {
+    const aiCreditsResult = parseNullableQuotaLimit(
+      formData.get("max_ai_quiz_credits"),
+      formData.get("max_ai_quiz_credits_unlimited") === "on",
+      "Batas credit AI kuis"
+    );
+    if (!aiCreditsResult.success) return { error: aiCreditsResult.error } as const;
+    maxAiQuizCredits = aiCreditsResult.value;
+  }
 
   let maxLearningMaterials: number | null = null;
   if (allowsLearningMaterials) {
@@ -94,10 +106,12 @@ function parsePlanFormData(formData: FormData) {
       allows_qr_attendance: allowsQrAttendance,
       allows_erapor: allowsErapor,
       allows_quizzes: allowsQuizzes,
+      allows_ai_quiz: allowsAiQuiz,
       allows_learning_materials: allowsLearningMaterials,
       allows_audit_trail: allowsAuditTrail,
       max_learning_materials: maxLearningMaterials,
       max_installment_terms: maxInstallmentTerms,
+      max_ai_quiz_credits: maxAiQuizCredits,
       discount_6_months: isNaN(discount6Months) ? 10 : Math.max(0, Math.min(100, discount6Months)),
       discount_12_months: isNaN(discount12Months) ? 20 : Math.max(0, Math.min(100, discount12Months)),
       additional_features: additionalFeatures,

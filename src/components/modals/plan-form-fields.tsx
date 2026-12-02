@@ -15,10 +15,12 @@ export interface PlanFormInitialValues {
   allows_qr_attendance?: boolean;
   allows_erapor?: boolean;
   allows_quizzes?: boolean;
+  allows_ai_quiz?: boolean;
   allows_learning_materials?: boolean;
   allows_audit_trail?: boolean;
   max_learning_materials?: number | null;
   max_installment_terms?: number | null;
+  max_ai_quiz_credits?: number | null;
   discount_6_months?: number;
   discount_12_months?: number;
   additional_features?: string[];
@@ -299,6 +301,19 @@ export function PlanFormFields({
             title="Kuis & Latihan Soal Online"
             description="Pembuatan kuis pilihan ganda interaktif dan sinkronisasi nilai otomatis ke E-Rapor"
             defaultChecked={!!initialValues?.allows_quizzes}
+          />
+
+          <ConditionalQuotaFeatureCard
+            checkboxName="allows_ai_quiz"
+            title="AI Generator Soal Kuis (Gemini)"
+            description="Buat butir soal pilihan ganda otomatis dengan AI (khusus paket Pro atau sesuai kuota bulanan)"
+            defaultEnabled={!!initialValues?.allows_ai_quiz}
+            quotaName="max_ai_quiz_credits"
+            unlimitedName="max_ai_quiz_credits_unlimited"
+            quotaLabel="Maks. Credit AI / Bulan"
+            defaultQuota={initialValues?.max_ai_quiz_credits}
+            defaultUnlimited={!isCreate && initialValues?.max_ai_quiz_credits === null}
+            placeholder="Contoh: 50"
           />
 
           <ConditionalQuotaFeatureCard

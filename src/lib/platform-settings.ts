@@ -129,3 +129,36 @@ export async function saveDataRetentionConfig(config: Partial<DataRetentionConfi
     )
   );
 }
+
+export const DEFAULT_TRIAL_AI_QUIZ_CREDITS = 5;
+
+/**
+ * Mengambil batas kuota credit AI Generator soal selama masa Trial 14 Hari.
+ */
+export async function getTrialAiQuizCredits(): Promise<number> {
+  try {
+    const setting = await prisma.platformSetting.findUnique({
+      where: { key: "trial_ai_quiz_credits" },
+    });
+    const parsed = parseInt(setting?.value || "", 10);
+    if (!Number.isNaN(parsed) && parsed >= 0) {
+      return parsed;
+    }
+    return DEFAULT_TRIAL_AI_QUIZ_CREDITS;
+  } catch (error) {
+    console.error("Gagal mengambil trial_ai_quiz_credits:", error);
+    return DEFAULT_TRIAL_AI_QUIZ_CREDITS;
+  }
+}
+
+/**
+ * Menyimpan batas kuota credit AI Generator soal selama masa Trial 14 Hari.
+ */
+export async function saveTrialAiQuizCredits(credits: number): Promise<void> {
+  const sanitized = Math.max(0, Math.min(1000, Math.floor(credits)));
+  await prisma.platformSetting.upsert({
+    where: { key: "trial_ai_quiz_credits" },
+    create: { key: "trial_ai_quiz_credits", value: String(sanitized) },
+    update: { value: String(sanitized) },
+  });
+}

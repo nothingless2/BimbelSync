@@ -141,6 +141,8 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
     features: {
       erapor: isFeatureAllowedByPlan(academy.plan, "erapor"),
       quizzes: isFeatureAllowedByPlan(academy.plan, "quizzes"),
+      aiQuiz: isFeatureAllowedByPlan(academy.plan, "ai_quiz"),
+      aiQuizCreditsLimit: academy.plan.max_ai_quiz_credits,
       learningMaterials: isFeatureAllowedByPlan(academy.plan, "learning_materials"),
       qrAttendance: isFeatureAllowedByPlan(academy.plan, "qr_attendance"),
       automatedEmail: isFeatureAllowedByPlan(academy.plan, "automated_email"),

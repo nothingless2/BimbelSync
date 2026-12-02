@@ -59,6 +59,8 @@ interface OverviewStats {
   features: {
     erapor: boolean;
     quizzes: boolean;
+    aiQuiz: boolean;
+    aiQuizCreditsLimit: number | null;
     learningMaterials: boolean;
     qrAttendance: boolean;
     automatedEmail: boolean;
@@ -383,6 +385,14 @@ export default function TenantDetailClientPage({ academy, plans, invoices, audit
               active: overviewStats.features.learningMaterials,
             },
             { label: "Absensi QR Dinamis", active: overviewStats.features.qrAttendance },
+            {
+              label: overviewStats.features.aiQuiz
+                ? overviewStats.features.aiQuizCreditsLimit === null
+                  ? "AI Generator Soal (Unlimited)"
+                  : `AI Generator Soal (${overviewStats.features.aiQuizCreditsLimit} Credit/bln)`
+                : "AI Generator Soal (Gemini)",
+              active: overviewStats.features.aiQuiz,
+            },
             { label: "Email & Reminder Otomatis", active: overviewStats.features.automatedEmail },
             { label: "Broadcast Email Massal", active: overviewStats.features.broadcastEmail },
             {

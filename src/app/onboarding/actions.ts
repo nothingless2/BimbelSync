@@ -91,9 +91,11 @@ export async function setupAcademyAction(prevState: any, formData: FormData) {
           allows_erapor: true,
           allows_quizzes: true,
           allows_learning_materials: true,
+          allows_ai_quiz: true,
           allows_audit_trail: true,
           max_learning_materials: null,
           max_installment_terms: null,
+          max_ai_quiz_credits: 50,
           is_active: true,
         },
       });

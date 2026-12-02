@@ -58,9 +58,11 @@ model Plan {
   allows_erapor             Boolean   @default(false)
   allows_quizzes            Boolean   @default(false)
   allows_learning_materials Boolean   @default(true)
+  allows_ai_quiz            Boolean   @default(false)
   allows_audit_trail        Boolean   @default(false)
   max_learning_materials    Int?
   max_installment_terms     Int?
+  max_ai_quiz_credits       Int?
   discount_6_months         Int       @default(10)
   discount_12_months     Int       @default(17)
   additional_features    String[]  @default([])
@@ -112,6 +114,7 @@ model Academy {
   evaluations       StudentEvaluation[]
   quizzes           Quiz[]
   vouchers          PromoVoucher[]
+  ai_quiz_logs      AiQuizUsageLog[]
 }
 
 enum SubscriptionStatus {
@@ -510,6 +513,23 @@ model QuizSubmission {
 
   @@unique([quiz_id, student_id])
   @@index([student_id])
+}
+
+model AiQuizUsageLog {
+  id                  String   @id @default(uuid()) @db.Uuid
+  academy_id          String   @db.Uuid
+  quiz_id             String?  @db.Uuid
+  staff_id            String?  @db.Uuid
+  credits_used        Int      @default(1)
+  questions_generated Int      @default(0)
+  is_trial            Boolean  @default(false)
+  topic               String?
+  model               String?
+  created_at          DateTime @default(now())
+
+  academy Academy @relation(fields: [academy_id], references: [id], onDelete: Cascade)
+
+  @@index([academy_id, created_at])
 }
 
 model PromoVoucher {

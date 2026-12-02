@@ -13,7 +13,8 @@ export type FeatureKey =
   | "automated_email"
   | "broadcast_email"
   | "learning_materials"
-  | "quizzes";
+  | "quizzes"
+  | "ai_quiz";
 
 export interface EffectiveSubscription {
   academyId: string;
@@ -101,7 +102,7 @@ export function getMaxLearningMaterials(
     const name = planOrName.trim().toLowerCase();
     if (name === "lite") return 0;
     if (name === "starter") return 100;
-    if (name === "growth") return 300;
+    if (name === "growth") return 150;
     return null;
   }
 
@@ -124,7 +125,7 @@ export function getMaxLearningMaterials(
   const name = (planOrName.name || "").trim().toLowerCase();
   if (name === "lite") return 0;
   if (name === "starter") return 100;
-  if (name === "growth") return 300;
+  if (name === "growth") return 150;
   return null;
 }
 
@@ -157,6 +158,8 @@ export function getFeatureLockMessage(
       return `Fitur Pengelolaan Materi Pembelajaran tidak aktif pada paket Anda saat ini (${planName}). ${upgradeHint}`;
     case "quizzes":
       return `Fitur Kuis & Latihan Soal Online tidak aktif pada paket Anda saat ini (${planName}). ${upgradeHint}`;
+    case "ai_quiz":
+      return `Fitur AI Generator Soal Kuis hanya tersedia pada paket ${requiredPlanName || "Pro"} (dan uji coba selama masa Trial). ${upgradeHint}`;
     default:
       return `Fitur ini tidak tersedia pada paket ${planName}. ${upgradeHint}`;
   }
@@ -176,6 +179,7 @@ export function isFeatureAllowedByPlan(
     allows_broadcast_email?: boolean | null;
     allows_learning_materials?: boolean | null;
     allows_quizzes?: boolean | null;
+    allows_ai_quiz?: boolean | null;
     name: string;
     additional_features?: string[];
   },
@@ -198,9 +202,142 @@ export function isFeatureAllowedByPlan(
       return plan.allows_learning_materials !== false;
     case "quizzes":
       return !!plan.allows_quizzes;
+    case "ai_quiz":
+      return !!plan.allows_ai_quiz;
     default:
       return false;
   }
+}
+
+export interface AiQuizCreditStatus {
+  allowed: boolean;
+  reason?: string;
+  planName: string;
+  requiredPlan?: string;
+  isTrial: boolean;
+  isUnlimited: boolean;
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+}
+
+/**
+ * Menghitung kuota credit AI Generator Soal Kuis untuk akademi:
+ * - Masa Trial 14 Hari: menggunakan kuota trial dari PlatformSetting (default 5x total selama trial).
+ * - Paket Aktif (misal Pro): menggunakan `plan.max_ai_quiz_credits` per bulan (null = Unlimited).
+ */
+export async function getAiQuizCreditStatus(
+  academyId: string,
+  tx?: Prisma.TransactionClient
+): Promise<AiQuizCreditStatus> {
+  const db = tx ?? prisma;
+  const sub = await getAcademySubscription(academyId, tx);
+
+  if (!sub) {
+    return {
+      allowed: false,
+      reason: "Akademi tidak ditemukan atau telah dinonaktifkan.",
+      planName: "Unknown",
+      isTrial: false,
+      isUnlimited: false,
+      limit: 0,
+      used: 0,
+      remaining: 0,
+    };
+  }
+
+  if (!sub.isAccessible) {
+    return {
+      allowed: false,
+      reason:
+        sub.effectiveStatus === "EXPIRED_TRIAL"
+          ? "Masa percobaan gratis (TRIAL) telah berakhir. Silakan pilih paket langganan."
+          : "Masa langganan telah berakhir atau ditangguhkan. Silakan lunasi tagihan langganan.",
+      planName: sub.planName,
+      isTrial: sub.isTrial,
+      isUnlimited: false,
+      limit: 0,
+      used: 0,
+      remaining: 0,
+    };
+  }
+
+  if (!isFeatureAllowedByPlan(sub.plan, "ai_quiz")) {
+    const requiredPlan = await findRequiredPlanNameForFeature("ai_quiz");
+    return {
+      allowed: false,
+      reason: getFeatureLockMessage("ai_quiz", sub.planName, requiredPlan),
+      planName: sub.planName,
+      requiredPlan,
+      isTrial: sub.isTrial,
+      isUnlimited: false,
+      limit: 0,
+      used: 0,
+      remaining: 0,
+    };
+  }
+
+  let limit: number | null = sub.plan.max_ai_quiz_credits ?? null;
+  let used = 0;
+
+  if (sub.isTrial) {
+    const trialSetting = await db.platformSetting.findUnique({
+      where: { key: "trial_ai_quiz_credits" },
+    });
+    const parsedTrial = parseInt(trialSetting?.value || "", 10);
+    const trialLimit = !Number.isNaN(parsedTrial) && parsedTrial >= 0 ? parsedTrial : 5;
+    limit = limit !== null ? Math.min(trialLimit, limit) : trialLimit;
+
+    const agg = await db.aiQuizUsageLog.aggregate({
+      where: { academy_id: academyId },
+      _sum: { credits_used: true },
+    });
+    used = agg._sum.credits_used || 0;
+  } else {
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+    const agg = await db.aiQuizUsageLog.aggregate({
+      where: {
+        academy_id: academyId,
+        created_at: {
+          gte: startOfMonth,
+          lt: startOfNextMonth,
+        },
+      },
+      _sum: { credits_used: true },
+    });
+    used = agg._sum.credits_used || 0;
+  }
+
+  const isUnlimited = limit === null;
+  const remaining = limit === null ? null : Math.max(0, limit - used);
+
+  if (!isUnlimited && limit !== null && used >= limit) {
+    return {
+      allowed: false,
+      reason: sub.isTrial
+        ? `Kuota uji coba AI Generator (${limit} credit selama masa Trial 14 Hari) telah habis. Aktivasi paket ${sub.planName} untuk mendapatkan kuota credit bulanan penuh.`
+        : `Kuota credit AI Generator bulan ini (${limit} credit) telah habis. Kuota akan otomatis direset pada awal bulan berikutnya.`,
+      planName: sub.planName,
+      isTrial: sub.isTrial,
+      isUnlimited: false,
+      limit,
+      used,
+      remaining: 0,
+    };
+  }
+
+  return {
+    allowed: true,
+    planName: sub.planName,
+    isTrial: sub.isTrial,
+    isUnlimited,
+    limit,
+    used,
+    remaining,
+  };
 }
 
 /**

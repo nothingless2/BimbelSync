@@ -136,14 +136,14 @@ async function main() {
       allows_quizzes: true,
       allows_learning_materials: true,
       allows_audit_trail: false,
-      max_learning_materials: 300,
+      max_learning_materials: 150,
       max_installment_terms: 3,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 300 Modul)",
+        "Materi Belajar (Maks. 150 Modul)",
         "Priority Support"
       ]
     },
@@ -164,14 +164,14 @@ async function main() {
       allows_quizzes: true,
       allows_learning_materials: true,
       allows_audit_trail: false,
-      max_learning_materials: 300,
+      max_learning_materials: 150,
       max_installment_terms: 3,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 300 Modul)",
+        "Materi Belajar (Maks. 150 Modul)",
         "Priority Support"
       ]
     },
@@ -193,16 +193,20 @@ async function main() {
       allows_erapor: true,
       allows_quizzes: true,
       allows_learning_materials: true,
+      allows_ai_quiz: true,
       allows_audit_trail: true,
       max_learning_materials: null,
       max_installment_terms: null,
+      max_ai_quiz_credits: 50,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
+        "AI Generator Soal Kuis (50 Credit/bln)",
         "Broadcast Pengumuman Masal",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Unlimited Modul)",
+        "Bantuan Setup & Import Data Awal",
         "Priority Support"
       ]
     },
@@ -222,16 +226,20 @@ async function main() {
       allows_erapor: true,
       allows_quizzes: true,
       allows_learning_materials: true,
+      allows_ai_quiz: true,
       allows_audit_trail: true,
       max_learning_materials: null,
       max_installment_terms: null,
+      max_ai_quiz_credits: 50,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
+        "AI Generator Soal Kuis (50 Credit/bln)",
         "Broadcast Pengumuman Masal",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Unlimited Modul)",
+        "Bantuan Setup & Import Data Awal",
         "Priority Support"
       ]
     },
@@ -313,14 +321,14 @@ async function main() {
       allows_quizzes: true,
       allows_learning_materials: true,
       allows_audit_trail: false,
-      max_learning_materials: 300,
+      max_learning_materials: 150,
       max_installment_terms: 3,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
         "Cetak Rekap Laporan PDF",
-        "Materi Belajar (Maks. 300 Modul)",
+        "Materi Belajar (Maks. 150 Modul)",
         "Priority Support"
       ]
     }
@@ -342,16 +350,20 @@ async function main() {
       allows_erapor: true,
       allows_quizzes: true,
       allows_learning_materials: true,
+      allows_ai_quiz: true,
       allows_audit_trail: true,
       max_learning_materials: null,
       max_installment_terms: null,
+      max_ai_quiz_credits: 50,
       additional_features: [
         "Jadwal Kelas & Kalender",
         "Portal Siswa",
         "Kuis & Latihan Soal Online",
+        "AI Generator Soal Kuis (50 Credit/bln)",
         "Broadcast Pengumuman Masal",
         "Cetak Rekap Laporan PDF",
         "Materi Belajar (Unlimited Modul)",
+        "Bantuan Setup & Import Data Awal",
         "Priority Support"
       ]
     }

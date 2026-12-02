@@ -18,19 +18,65 @@ import {
   Sparkles,
 } from "lucide-react";
 import { RetentionStats, PurgeResult } from "@/lib/user-cleanup";
-import { saveRetentionConfigAction, executeManualPurgeAction } from "./actions";
+import {
+  saveRetentionConfigAction,
+  executeManualPurgeAction,
+  saveTrialAiCreditsAction,
+} from "./actions";
 
 interface SettingsClientPageProps {
   stats: RetentionStats;
+  trialAiCredits: number;
 }
 
-export default function SettingsClientPage({ stats }: SettingsClientPageProps) {
+export default function SettingsClientPage({
+  stats,
+  trialAiCredits,
+}: SettingsClientPageProps) {
   // Form State
   const [retentionDays, setRetentionDays] = useState<number>(stats.config.retentionDays);
   const [autoPurgeEnabled, setAutoPurgeEnabled] = useState<boolean>(stats.config.autoPurgeEnabled);
   const [targetStaff, setTargetStaff] = useState<boolean>(stats.config.targetStaff);
   const [targetStudent, setTargetStudent] = useState<boolean>(stats.config.targetStudent);
   const [targetAcademy, setTargetAcademy] = useState<boolean>(stats.config.targetAcademy);
+
+  // Trial AI Credits State
+  const [trialAiCreditsInput, setTrialAiCreditsInput] = useState<number>(trialAiCredits);
+  const [isSavingTrialAi, setIsSavingTrialAi] = useState(false);
+  const [trialAiFeedback, setTrialAiFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const handleSaveTrialAiCredits = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingTrialAi(true);
+    setTrialAiFeedback(null);
+
+    try {
+      const fd = new FormData();
+      fd.set("trial_ai_quiz_credits", String(trialAiCreditsInput));
+      const res = await saveTrialAiCreditsAction(fd);
+      if (res.error) {
+        setTrialAiFeedback({ type: "error", text: res.error });
+      } else {
+        if (typeof res.credits === "number") {
+          setTrialAiCreditsInput(res.credits);
+        }
+        setTrialAiFeedback({
+          type: "success",
+          text: res.message || "Kuota credit AI Trial berhasil disimpan.",
+        });
+      }
+    } catch {
+      setTrialAiFeedback({
+        type: "error",
+        text: "Terjadi kesalahan saat menyimpan kuota credit AI Trial.",
+      });
+    } finally {
+      setIsSavingTrialAi(false);
+    }
+  };
 
   // Action State
   const [isSaving, setIsSaving] = useState(false);
@@ -619,6 +665,82 @@ export default function SettingsClientPage({ stats }: SettingsClientPageProps) {
           </div>
         </div>
 
+      </div>
+
+      {/* Pengaturan Kuota AI Generator Kuis untuk Akun Trial 14 Hari */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+          <div className="flex items-start gap-3">
+            <div className="p-2.5 bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400 rounded-xl shrink-0">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Kuota Credit AI Generator Kuis (Masa Trial 14 Hari)
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Atur jumlah maksimal kesempatan generate soal kuis dengan Gemini AI selama bimbel berada pada masa Trial.
+                Setelah masa Trial berakhir, akses AI otomatis mengikuti paket berlangganan (eksklusif paket Pro).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={handleSaveTrialAiCredits} className="flex flex-col sm:flex-row sm:items-end gap-4">
+          <div className="w-full sm:w-64 space-y-1.5">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+              Batas Credit AI per Tenant Trial
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={1000}
+              required
+              value={trialAiCreditsInput}
+              onChange={(e) => setTrialAiCreditsInput(Math.max(0, parseInt(e.target.value || "0", 10) || 0))}
+              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-violet-500 outline-none transition text-slate-900 dark:text-white text-sm font-semibold"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isSavingTrialAi}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white rounded-xl font-semibold text-sm transition shadow-sm"
+          >
+            {isSavingTrialAi ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Menyimpan...</span>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Simpan Kuota AI Trial</span>
+              </>
+            )}
+          </button>
+
+          <p className="text-xs text-slate-500 dark:text-slate-400 sm:pb-2.5">
+            1 Credit = 1x Generate AI (maks. 15 butir soal pilihan ganda). Isi <strong>0</strong> untuk menonaktifkan saat Trial.
+          </p>
+        </form>
+
+        {trialAiFeedback && (
+          <div
+            className={`mt-4 px-4 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 ${
+              trialAiFeedback.type === "success"
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-900/50"
+                : "bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-900/50"
+            }`}
+          >
+            {trialAiFeedback.type === "success" ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{trialAiFeedback.text}</span>
+          </div>
+        )}
       </div>
 
       {/* Modal Konfirmasi Manual Purge */}

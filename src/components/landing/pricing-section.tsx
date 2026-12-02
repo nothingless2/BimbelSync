@@ -18,10 +18,12 @@ interface Plan {
   allows_qr_attendance: boolean;
   allows_erapor: boolean;
   allows_quizzes?: boolean;
+  allows_ai_quiz?: boolean;
   allows_learning_materials?: boolean;
   allows_audit_trail: boolean;
   max_learning_materials?: number | null;
   max_installment_terms?: number | null;
+  max_ai_quiz_credits?: number | null;
   discount_6_months: number;
   discount_12_months: number;
   additional_features: string[];
@@ -112,7 +114,7 @@ const DEFAULT_PLANS: Plan[] = [
     allows_quizzes: true,
     allows_learning_materials: true,
     allows_audit_trail: false,
-    max_learning_materials: 300,
+    max_learning_materials: 150,
     max_installment_terms: 3,
     discount_6_months: 10,
     discount_12_months: 20,
@@ -131,13 +133,15 @@ const DEFAULT_PLANS: Plan[] = [
     allows_qr_attendance: true,
     allows_erapor: true,
     allows_quizzes: true,
+    allows_ai_quiz: true,
     allows_learning_materials: true,
     allows_audit_trail: true,
     max_learning_materials: null,
     max_installment_terms: null,
+    max_ai_quiz_credits: 50,
     discount_6_months: 10,
     discount_12_months: 20,
-    additional_features: ["Priority Support"],
+    additional_features: ["Priority Support", "Bantuan Setup & Import Data Awal"],
   },
 ];
 
@@ -152,6 +156,13 @@ function buildDynamicPlanFeatures(plan: Plan): string[] {
   }
   if (plan.allows_quizzes) {
     features.push("Kuis & Latihan Soal Online Siswa");
+  }
+  if (plan.allows_ai_quiz) {
+    features.push(
+      plan.max_ai_quiz_credits === null || plan.max_ai_quiz_credits === undefined
+        ? "AI Generator Soal Kuis (Unlimited Credit)"
+        : `AI Generator Soal Kuis (${plan.max_ai_quiz_credits} Credit/bln)`
+    );
   }
   if (plan.allows_learning_materials !== false) {
     features.push(
@@ -179,7 +190,7 @@ function buildDynamicPlanFeatures(plan: Plan): string[] {
       : "Pembayaran SPP Lunas Penuh"
   );
   if (plan.allows_audit_trail) {
-    features.push("Audit Trail Keamanan & Multi-Akses");
+    features.push("Audit Trail Keamanan (Log Aktivitas Staf)");
   }
 
   for (const extra of plan.additional_features || []) {
@@ -192,6 +203,8 @@ function buildDynamicPlanFeatures(plan: Plan): string[] {
       lower.includes("laporan pdf") ||
       lower.includes("materi belajar") ||
       lower.includes("kuis") ||
+      lower.includes("ai generator") ||
+      lower.includes("generator soal") ||
       lower.includes("broadcast") ||
       lower.includes("absensi qr") ||
       lower.includes("e-rapor") ||
@@ -216,6 +229,7 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
     ...p,
     allows_broadcast_email: !!p.allows_broadcast_email,
     allows_quizzes: !!p.allows_quizzes,
+    allows_ai_quiz: !!p.allows_ai_quiz,
     allows_learning_materials: p.allows_learning_materials !== false,
   }));
   
@@ -498,6 +512,25 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
                       {p.allows_quizzes ? <Check className="w-5 h-5 text-green-500 mx-auto" /> : <X className="w-4 h-4 text-slate-300 mx-auto" />}
                     </td>
                   ))}
+                </tr>
+                <tr className="border-b border-slate-100">
+                  <td className="py-3 px-3 md:py-5 md:px-8">AI Generator Soal Kuis (Gemini)</td>
+                  {displayPlans.map((p) => {
+                    if (!p.allows_ai_quiz) {
+                      return (
+                        <td key={p.id} className="py-3 px-2 md:py-5 md:px-6 text-center">
+                          <X className="w-4 h-4 text-slate-300 mx-auto" />
+                        </td>
+                      );
+                    }
+                    return (
+                      <td key={p.id} className="py-3 px-2 md:py-5 md:px-6 text-center font-medium text-xs md:text-sm text-slate-700">
+                        {p.max_ai_quiz_credits === null || p.max_ai_quiz_credits === undefined
+                          ? "Unlimited Credit"
+                          : `${p.max_ai_quiz_credits} Credit/bln`}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr className="border-b border-slate-100">
                   <td className="py-3 px-3 md:py-5 md:px-8">Materi Pembelajaran Digital</td>
