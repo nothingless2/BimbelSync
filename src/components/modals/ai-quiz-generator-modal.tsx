@@ -14,6 +14,7 @@ import {
   Square,
 } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { MathText } from "@/components/math-text";
 import {
   generateAiQuizQuestionsAction,
@@ -265,51 +266,42 @@ export function AiQuizGeneratorModal({
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Jenjang / Target
                   </label>
-                  <select
+                  <CustomSelect
                     value={gradeLevel}
-                    onChange={(e) => setGradeLevel(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  >
-                    {GRADE_OPTIONS.map((g) => (
-                      <option key={g} value={g}>
-                        {g}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setGradeLevel(val)}
+                    options={GRADE_OPTIONS.map((g) => ({ value: g, label: g }))}
+                    placement="bottom"
+                    className="text-sm"
+                  />
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Tingkat Kesulitan
                   </label>
-                  <select
+                  <CustomSelect
                     value={difficulty}
-                    onChange={(e) => setDifficulty(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  >
-                    {DIFFICULTY_OPTIONS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setDifficulty(val)}
+                    options={DIFFICULTY_OPTIONS.map((d) => ({ value: d, label: d }))}
+                    placement="bottom"
+                    className="text-sm"
+                  />
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Jumlah Soal
                   </label>
-                  <select
-                    value={questionCount}
-                    onChange={(e) => setQuestionCount(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  >
-                    {COUNT_OPTIONS.map((c) => (
-                      <option key={c} value={c}>
-                        {c} Butir Soal
-                      </option>
-                    ))}
-                  </select>
+                  <CustomSelect
+                    value={String(questionCount)}
+                    onChange={(val) => setQuestionCount(Number(val))}
+                    options={COUNT_OPTIONS.map((c) => ({
+                      value: String(c),
+                      label: `${c} Butir Soal`,
+                    }))}
+                    placement="bottom"
+                    className="text-sm"
+                  />
                 </div>
 
                 <div className="space-y-1.5">
