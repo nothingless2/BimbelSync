@@ -60,47 +60,59 @@ export function FeatureLockBanner({
     );
   }
 
-  return (
-    <div className={embedded ? "py-2 flex items-center justify-center" : "min-h-[420px] flex items-center justify-center p-6"}>
-      <div className="max-w-md w-full text-center bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl relative overflow-hidden">
-        {/* Glow decoration */}
-        <div className="absolute top-0 right-1/2 translate-x-1/2 -mt-16 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+  const cardClass = embedded
+    ? "w-full text-center p-8 relative overflow-hidden"
+    : "max-w-md w-full text-center bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl relative overflow-hidden";
 
-        <div className="w-16 h-16 bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-xs">
-          <Lock size={30} />
-        </div>
+  const bannerBody = (
+    <div className={cardClass}>
+      {/* Glow decoration */}
+      <div className="absolute top-0 right-1/2 translate-x-1/2 -mt-16 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 mb-3">
-          <Sparkles size={13} />
-          Memerlukan Paket {targetPlanLabel}
-        </div>
-
-        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-          {title}
-        </h3>
-
-        <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
-          {description}
-        </p>
-
-        <div className="space-y-2.5">
-          <a
-            href={waUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-sm font-bold transition shadow-md shadow-blue-600/20 cursor-pointer"
-          >
-            Upgrade ke Paket {targetPlanLabel}
-            <ArrowRight size={16} />
-          </a>
-
-          {currentPlanName && (
-            <p className="text-xs text-slate-400 dark:text-slate-500">
-              Paket Anda saat ini: <span className="font-semibold">{currentPlanName}</span>
-            </p>
-          )}
-        </div>
+      <div className="w-16 h-16 bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-xs">
+        <Lock size={30} />
       </div>
+
+      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 mb-3">
+        <Sparkles size={13} />
+        Memerlukan Paket {targetPlanLabel}
+      </div>
+
+      <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+        {title}
+      </h3>
+
+      <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
+        {description}
+      </p>
+
+      <div className="space-y-2.5">
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-sm font-bold transition shadow-md shadow-blue-600/20 cursor-pointer"
+        >
+          Upgrade ke Paket {targetPlanLabel}
+          <ArrowRight size={16} />
+        </a>
+
+        {currentPlanName && (
+          <p className="text-xs text-slate-400 dark:text-slate-500">
+            Paket Anda saat ini: <span className="font-semibold">{currentPlanName}</span>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
+  if (embedded) {
+    return bannerBody;
+  }
+
+  return (
+    <div className="min-h-[420px] flex items-center justify-center p-6">
+      {bannerBody}
     </div>
   );
 }

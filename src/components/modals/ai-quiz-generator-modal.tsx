@@ -168,6 +168,79 @@ export function AiQuizGeneratorModal({
     `Halo tim BimbelSync, saya ingin upgrade ke paket ${targetUpgradePlan.toLowerCase()} untuk menggunakan AI Generator Soal Kuis (Akademi: ${tenantSlug}).`
   )}`;
 
+  if (!creditStatus.allowed && generatedQuestions.length === 0) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-md border border-slate-200 dark:border-slate-800 overflow-hidden relative animate-in zoom-in-95 duration-200">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup modal"
+            className="absolute top-4 right-4 z-20 p-2 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          >
+            <X size={18} />
+          </button>
+
+          {creditStatus.requiredPlan ? (
+            <FeatureLockBanner
+              embedded
+              title="AI Generator Soal Kuis"
+              description={
+                creditStatus.reason ||
+                `Fitur AI Generator Soal Kuis tidak aktif pada paket Anda saat ini (${creditStatus.planName}). Silakan upgrade ke paket ${creditStatus.requiredPlan}.`
+              }
+              requiredPlan={creditStatus.requiredPlan}
+              tenantSlug={tenantSlug}
+              currentPlanName={creditStatus.planName}
+            />
+          ) : (
+            <div className="w-full text-center p-8 relative overflow-hidden">
+              <div className="absolute top-0 right-1/2 translate-x-1/2 -mt-16 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+
+              <div className="w-16 h-16 bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-xs">
+                <Lock size={30} />
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 mb-3">
+                <Sparkles size={13} />
+                {creditStatus.isTrial ? "Kuota Uji Coba Habis" : "Kuota Bulan Ini Habis"}
+              </div>
+
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+                Kuota Credit AI Generator Habis
+              </h3>
+
+              <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
+                {creditStatus.reason ||
+                  "Kuota credit AI Generator Anda telah habis untuk periode ini."}
+              </p>
+
+              <div className="space-y-2.5">
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-sm font-bold transition shadow-md shadow-blue-600/20 cursor-pointer"
+                >
+                  <span>
+                    {creditStatus.isTrial
+                      ? `Aktivasi Paket ${targetUpgradePlan}`
+                      : "Hubungi Tim BimbelSync"}
+                  </span>
+                  <ArrowRight size={16} />
+                </a>
+
+                <p className="text-xs text-slate-400 dark:text-slate-500">
+                  Paket Anda saat ini: <span className="font-semibold">{creditStatus.planName}</span>
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-3xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[88vh]">
@@ -205,65 +278,7 @@ export function AiQuizGeneratorModal({
 
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
-          {!creditStatus.allowed && generatedQuestions.length === 0 ? (
-            creditStatus.requiredPlan ? (
-              <FeatureLockBanner
-                embedded
-                title="AI Generator Soal Kuis"
-                description={
-                  creditStatus.reason ||
-                  `Fitur AI Generator Soal Kuis tidak aktif pada paket Anda saat ini (${creditStatus.planName}). Silakan upgrade ke paket ${creditStatus.requiredPlan}.`
-                }
-                requiredPlan={creditStatus.requiredPlan}
-                tenantSlug={tenantSlug}
-                currentPlanName={creditStatus.planName}
-              />
-            ) : (
-              <div className="py-2 flex items-center justify-center">
-                <div className="max-w-md w-full text-center bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl relative overflow-hidden">
-                  <div className="absolute top-0 right-1/2 translate-x-1/2 -mt-16 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-                  <div className="w-16 h-16 bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-xs">
-                    <Lock size={30} />
-                  </div>
-
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 mb-3">
-                    <Sparkles size={13} />
-                    {creditStatus.isTrial ? "Kuota Uji Coba Habis" : "Kuota Bulan Ini Habis"}
-                  </div>
-
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-                    Kuota Credit AI Generator Habis
-                  </h3>
-
-                  <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
-                    {creditStatus.reason ||
-                      "Kuota credit AI Generator Anda telah habis untuk periode ini."}
-                  </p>
-
-                  <div className="space-y-2.5">
-                    <a
-                      href={waUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-sm font-bold transition shadow-md shadow-blue-600/20 cursor-pointer"
-                    >
-                      <span>
-                        {creditStatus.isTrial
-                          ? `Aktivasi Paket ${targetUpgradePlan}`
-                          : "Hubungi Tim BimbelSync"}
-                      </span>
-                      <ArrowRight size={16} />
-                    </a>
-
-                    <p className="text-xs text-slate-400 dark:text-slate-500">
-                      Paket Anda saat ini: <span className="font-semibold">{creditStatus.planName}</span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )
-          ) : generatedQuestions.length === 0 ? (
+          {generatedQuestions.length === 0 ? (
             <form id="ai-quiz-form" onSubmit={handleGenerate} className="space-y-4">
               {errorMsg && (
                 <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 text-xs sm:text-sm text-rose-700 dark:text-rose-300 flex items-start gap-2">
