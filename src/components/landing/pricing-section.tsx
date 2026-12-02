@@ -240,7 +240,7 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
   const yearlyDiscountBadge = displayPlans.find(p => p.discount_12_months)?.discount_12_months || 17;
 
   return (
-    <section id="pricing" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
+    <section id="pricing" className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
       <div className="text-center max-w-2xl mx-auto mb-16">
         <div className="inline-block bg-white border border-slate-200 text-slate-600 rounded-full px-4 py-1.5 text-xs font-semibold mb-4 tracking-wide shadow-sm">
           Harga Terjangkau
@@ -273,7 +273,7 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 max-w-md md:max-w-3xl xl:max-w-7xl mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 max-w-md md:max-w-3xl xl:max-w-none mx-auto">
         {displayPlans.map((plan) => {
           const lowerName = plan.name.trim().toLowerCase();
           const isLite = lowerName.includes('lite');
@@ -311,10 +311,10 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 whileHover={{ scale: 1.03, y: -8 }}
                 transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                className={`bg-white rounded-3xl p-6 xl:p-7 flex flex-col h-full ${isPopular ? "border-2 border-blue-600 shadow-xl" : "border border-slate-200 shadow-sm"}`}
+                className={`bg-white rounded-3xl p-6 flex flex-col h-full ${isPopular ? "border-2 border-blue-600 shadow-xl" : "border border-slate-200 shadow-sm"}`}
               >
                 {isPopular && (
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-blue-600 text-white text-xs font-bold px-3.5 py-1 rounded-full uppercase tracking-wide whitespace-nowrap">
                     Paling Populer
                   </div>
                 )}
@@ -322,10 +322,10 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
               <p className="text-sm text-slate-500 mb-6 min-h-[40px]">{angle}</p>
               
               <div className="mb-6 flex flex-wrap items-baseline gap-x-1">
-                <span className="text-3xl font-extrabold text-slate-900">
+                <span className="text-[28px] 2xl:text-3xl font-extrabold text-slate-900 tracking-tight whitespace-nowrap">
                   {formattedPrice}
                 </span>
-                <span className="text-slate-500 whitespace-nowrap">{billingSuffix}</span>
+                <span className="text-sm text-slate-500 whitespace-nowrap">{billingSuffix}</span>
                 {billingCycle !== "monthly" && (
                   <div className="w-full mt-1">
                     <p className="text-xs text-emerald-600 font-semibold">
@@ -340,18 +340,18 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
 
                 return (
                   <div className="flex-1 flex flex-col justify-between mb-8">
-                    <ul className="space-y-3.5">
+                    <ul className="space-y-3">
                       {/* 1. Kapasitas & Limit */}
-                      <li className="flex items-center gap-3 text-sm text-slate-700 font-medium pt-1">
-                        <CheckCircle2 className={`w-5 h-5 shrink-0 ${isPopular ? "text-blue-600" : "text-emerald-500"}`}/> 
+                      <li className="flex items-center gap-2.5 text-[13.5px] text-slate-700 font-medium pt-1">
+                        <CheckCircle2 className={`w-[18px] h-[18px] shrink-0 ${isPopular ? "text-blue-600" : "text-emerald-500"}`}/> 
                         {plan.max_students === null ? (
                           <span><strong>Unlimited</strong> Siswa</span>
                         ) : (
                           <span>Maks. <strong>{plan.max_students}</strong> Siswa</span>
                         )}
                       </li>
-                      <li className="flex items-center gap-3 text-sm text-slate-700 font-medium pb-3 border-b border-slate-100">
-                        <CheckCircle2 className={`w-5 h-5 shrink-0 ${isPopular ? "text-blue-600" : "text-emerald-500"}`}/> 
+                      <li className="flex items-center gap-2.5 text-[13.5px] text-slate-700 font-medium pb-3 border-b border-slate-100">
+                        <CheckCircle2 className={`w-[18px] h-[18px] shrink-0 ${isPopular ? "text-blue-600" : "text-emerald-500"}`}/> 
                         <span>
                           {plan.max_staff === null ? (
                             <><strong>Unlimited</strong> Staff</>
@@ -369,8 +369,8 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
 
                       {/* 2. Daftar Fitur Dinamis dari Konfigurasi Paket */}
                       {activeList.map((text, i) => (
-                        <li key={i} className="flex items-start gap-3 text-sm text-slate-700 leading-snug">
-                          <CheckCircle2 className={`w-5 h-5 shrink-0 mt-0.5 ${isPopular ? "text-blue-600" : "text-emerald-500"}`}/>
+                        <li key={i} className="flex items-start gap-2.5 text-[13.5px] text-slate-700 leading-snug">
+                          <CheckCircle2 className={`w-[18px] h-[18px] shrink-0 mt-0.5 ${isPopular ? "text-blue-600" : "text-emerald-500"}`}/>
                           <span>{text}</span>
                         </li>
                       ))}
@@ -411,7 +411,7 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
 
       {/* Dynamic Comparison Table */}
       {displayPlans.length > 0 && (
-        <div className="max-w-7xl mx-auto mt-20 overflow-x-auto">
+        <div className="w-full mx-auto mt-20 overflow-x-auto">
           <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 min-w-full md:min-w-[820px] p-2">
             <table className="w-full text-left border-collapse">
               <thead>
