@@ -16,8 +16,11 @@ export default async function SuperadminSettingsPage() {
   const stats = await getRetentionStats();
 
   const { getTrialAiQuizCredits } = await import("@/lib/platform-settings");
-  const { isTelegramConfigured } = await import("@/lib/telegram");
-  const trialAiCredits = await getTrialAiQuizCredits();
+  const { isTelegramConfigured, getTelegramWebhookStatus } = await import("@/lib/telegram");
+  const [trialAiCredits, telegramWebhook] = await Promise.all([
+    getTrialAiQuizCredits(),
+    getTelegramWebhookStatus(),
+  ]);
   const telegramStatus = isTelegramConfigured();
 
   return (
@@ -25,6 +28,7 @@ export default async function SuperadminSettingsPage() {
       stats={stats}
       trialAiCredits={trialAiCredits}
       telegramStatus={telegramStatus}
+      telegramWebhook={telegramWebhook}
     />
   );
 }

@@ -26,6 +26,8 @@ import {
   saveTrialAiCreditsAction,
   sendTestTelegramAction,
   sendDailyDigestNowAction,
+  activateTelegramWebhookAction,
+  pollTelegramUpdatesAction,
 } from "./actions";
 
 interface SettingsClientPageProps {
@@ -36,12 +38,18 @@ interface SettingsClientPageProps {
     hasToken: boolean;
     chatCount: number;
   };
+  telegramWebhook: {
+    url: string;
+    pendingUpdateCount: number;
+    lastErrorMessage?: string;
+  } | null;
 }
 
 export default function SettingsClientPage({
   stats,
   trialAiCredits,
   telegramStatus,
+  telegramWebhook,
 }: SettingsClientPageProps) {
   // Form State
   const [retentionDays, setRetentionDays] = useState<number>(stats.config.retentionDays);
@@ -58,13 +66,64 @@ export default function SettingsClientPage({
     text: string;
   } | null>(null);
 
-  // Telegram Notification Test State
+  // Telegram Notification Test & 2-Way Webhook State
   const [isTestingTelegram, setIsTestingTelegram] = useState(false);
   const [isSendingDigest, setIsSendingDigest] = useState(false);
+  const [isActivatingWebhook, setIsActivatingWebhook] = useState(false);
+  const [isPollingTelegram, setIsPollingTelegram] = useState(false);
+  const [webhookUrlState, setWebhookUrlState] = useState<string>(telegramWebhook?.url || "");
   const [telegramFeedback, setTelegramFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  const handleActivateWebhook = async () => {
+    setIsActivatingWebhook(true);
+    setTelegramFeedback(null);
+    try {
+      const origin = typeof window !== "undefined" ? window.location.origin : undefined;
+      const res = await activateTelegramWebhookAction(origin);
+      if (res.error) {
+        setTelegramFeedback({ type: "error", text: res.error });
+      } else {
+        if (res.webhookUrl) setWebhookUrlState(res.webhookUrl);
+        setTelegramFeedback({
+          type: "success",
+          text: res.message || "Webhook 2-arah Telegram berhasil diaktifkan.",
+        });
+      }
+    } catch {
+      setTelegramFeedback({
+        type: "error",
+        text: "Terjadi kesalahan saat mengaktifkan webhook Telegram.",
+      });
+    } finally {
+      setIsActivatingWebhook(false);
+    }
+  };
+
+  const handlePollTelegram = async () => {
+    setIsPollingTelegram(true);
+    setTelegramFeedback(null);
+    try {
+      const res = await pollTelegramUpdatesAction();
+      if (res.error) {
+        setTelegramFeedback({ type: "error", text: res.error });
+      } else {
+        setTelegramFeedback({
+          type: "success",
+          text: res.message || "Pesan masuk berhasil diproses.",
+        });
+      }
+    } catch {
+      setTelegramFeedback({
+        type: "error",
+        text: "Terjadi kesalahan saat menarik pesan masuk Telegram.",
+      });
+    } finally {
+      setIsPollingTelegram(false);
+    }
+  };
 
   const handleTestTelegram = async () => {
     setIsTestingTelegram(true);
@@ -853,13 +912,33 @@ export default function SettingsClientPage({
               ? `${telegramStatus.chatCount} Chat ID terpasang`
               : "Belum diisi (cek Chat ID Anda via @userinfobot atau getUpdates)"}
           </p>
+          <p>
+            • <span className="font-semibold text-slate-700 dark:text-slate-200">Bot 2-Arah (Webhook):</span>{" "}
+            {webhookUrlState
+              ? `Aktif (${webhookUrlState})`
+              : "Belum aktif — aktifkan setelah deploy HTTPS, atau gunakan tombol Tes Lokal untuk membalas chat masuk di localhost."}
+          </p>
+          {telegramWebhook?.lastErrorMessage && (
+            <p className="text-rose-600 dark:text-rose-400">
+              • Error Webhook Terakhir: {telegramWebhook.lastErrorMessage}
+            </p>
+          )}
+        </div>
+
+        <div className="mb-4 p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-100 dark:border-sky-900/40 text-xs text-slate-700 dark:text-slate-300">
+          <p className="font-semibold text-sky-800 dark:text-sky-300 mb-1">
+            Perintah Bot 2-Arah (Read-Only):
+          </p>
+          <p className="font-mono text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+            /stats • /trial • /pending • /overdue • /omzet • /ai • /audit • /cek &lt;nama/slug&gt; • /ringkasan • /help
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={handleTestTelegram}
-            disabled={isTestingTelegram || isSendingDigest || !telegramStatus.configured}
+            disabled={isTestingTelegram || isSendingDigest || isActivatingWebhook || isPollingTelegram || !telegramStatus.configured}
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white rounded-xl font-semibold text-sm transition shadow-sm"
           >
             {isTestingTelegram ? (
@@ -878,7 +957,7 @@ export default function SettingsClientPage({
           <button
             type="button"
             onClick={handleSendDigestNow}
-            disabled={isTestingTelegram || isSendingDigest || !telegramStatus.configured}
+            disabled={isTestingTelegram || isSendingDigest || isActivatingWebhook || isPollingTelegram || !telegramStatus.configured}
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-200 rounded-xl font-semibold text-sm transition border border-slate-200 dark:border-slate-700"
           >
             {isSendingDigest ? (
@@ -893,6 +972,46 @@ export default function SettingsClientPage({
               </>
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={handleActivateWebhook}
+            disabled={isTestingTelegram || isSendingDigest || isActivatingWebhook || isPollingTelegram || !telegramStatus.configured}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl font-semibold text-sm transition shadow-sm"
+          >
+            {isActivatingWebhook ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Mengaktifkan...</span>
+              </>
+            ) : (
+              <>
+                <TgBellIcon className="w-4 h-4" />
+                <span>{webhookUrlState ? "Update Webhook 2-Arah" : "Aktifkan Bot 2-Arah (HTTPS)"}</span>
+              </>
+            )}
+          </button>
+
+          {!webhookUrlState && (
+            <button
+              type="button"
+              onClick={handlePollTelegram}
+              disabled={isTestingTelegram || isSendingDigest || isActivatingWebhook || isPollingTelegram || !telegramStatus.configured}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800 disabled:opacity-50 text-slate-700 dark:text-slate-200 rounded-xl font-semibold text-sm transition border border-slate-200 dark:border-slate-700"
+            >
+              {isPollingTelegram ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Memeriksa Chat...</span>
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="w-4 h-4" />
+                  <span>Balas Chat Masuk (Tes Lokal)</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         {telegramFeedback && (

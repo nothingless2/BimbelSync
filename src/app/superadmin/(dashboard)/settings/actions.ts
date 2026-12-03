@@ -221,3 +221,59 @@ export async function sendDailyDigestNowAction(): Promise<{
     return { error: error?.message || "Gagal memproses ringkasan harian." };
   }
 }
+
+export async function activateTelegramWebhookAction(origin?: string): Promise<{
+  success?: boolean;
+  error?: string;
+  message?: string;
+  webhookUrl?: string;
+}> {
+  const auth = await requireSuperadminSession();
+  if ("error" in auth) return { error: auth.error };
+
+  const { getTelegramAppBaseUrl, registerTelegramBotWebhook } = await import("@/lib/telegram");
+  const baseUrl = (origin && origin.startsWith("https://") ? origin : getTelegramAppBaseUrl()).replace(
+    /\/+$/,
+    ""
+  );
+  const webhookUrl = `${baseUrl}/api/telegram/webhook`;
+
+  const res = await registerTelegramBotWebhook(webhookUrl);
+  if (!res.success) {
+    return { error: res.error || "Gagal mengaktifkan webhook 2-arah Telegram." };
+  }
+
+  revalidatePath("/superadmin/settings");
+  return {
+    success: true,
+    webhookUrl,
+    message: `Bot Telegram 2-arah & menu perintah '/' berhasil diaktifkan pada ${webhookUrl}`,
+  };
+}
+
+export async function pollTelegramUpdatesAction(): Promise<{
+  success?: boolean;
+  error?: string;
+  message?: string;
+}> {
+  const auth = await requireSuperadminSession();
+  if ("error" in auth) return { error: auth.error };
+
+  const { pollTelegramUpdatesOnce, syncTelegramBotCommands } = await import("@/lib/telegram");
+  const { handleTelegramCommand } = await import("@/lib/telegram-commands");
+
+  await syncTelegramBotCommands();
+  const res = await pollTelegramUpdatesOnce(handleTelegramCommand);
+
+  if (!res.success) {
+    return { error: res.error || "Gagal memproses pesan masuk Telegram." };
+  }
+
+  return {
+    success: true,
+    message:
+      res.processedCount > 0
+        ? `Berhasil memproses & membalas ${res.processedCount} pesan masuk di Telegram! Menu '/' juga sudah disinkronkan.`
+        : "Menu perintah '/' disinkronkan. Tidak ada pesan baru yang menunggu di Telegram.",
+  };
+}

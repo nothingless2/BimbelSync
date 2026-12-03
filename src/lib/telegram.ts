@@ -1,16 +1,22 @@
+import crypto from "crypto";
+
 const TELEGRAM_API_BASE = "https://api.telegram.org";
 
 // Cache throttle in-memory agar error yang sama tidak membanjiri Telegram (cooldown 5 menit)
 const recentErrorAlertMap = new Map<string, number>();
 const ERROR_ALERT_COOLDOWN_MS = 5 * 60 * 1000;
 
-function escapeHtml(value: string | null | undefined): string {
+export function escapeTelegramHtml(value: string | null | undefined): string {
   if (!value) return "";
   return String(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function escapeHtml(value: string | null | undefined): string {
+  return escapeTelegramHtml(value);
 }
 
 export function formatWhatsAppUrl(phone: string | null | undefined): string | null {
@@ -26,7 +32,7 @@ export function formatWhatsAppUrl(phone: string | null | undefined): string | nu
   return `https://wa.me/${digits}`;
 }
 
-function formatRupiah(amount: number): string {
+export function formatTelegramRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
@@ -35,12 +41,50 @@ function formatRupiah(amount: number): string {
   }).format(amount);
 }
 
-function getAppBaseUrl(): string {
+function formatRupiah(amount: number): string {
+  return formatTelegramRupiah(amount);
+}
+
+export function getTelegramAppBaseUrl(): string {
   return (
     process.env.NEXT_PUBLIC_APP_URL ||
     process.env.NEXTAUTH_URL ||
     "https://bimbelsync.web.id"
   ).replace(/\/+$/, "");
+}
+
+function getAppBaseUrl(): string {
+  return getTelegramAppBaseUrl();
+}
+
+export function getAuthorizedTelegramChatIds(): string[] {
+  const rawChats = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim() || "";
+  return rawChats
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+export function isAuthorizedTelegramChat(chatId: string | number | null | undefined): boolean {
+  if (chatId === null || chatId === undefined) return false;
+  const normalized = String(chatId).trim();
+  if (!normalized) return false;
+  return getAuthorizedTelegramChatIds().includes(normalized);
+}
+
+/**
+ * Menghasilkan secret token verifikasi header X-Telegram-Bot-Api-Secret-Token.
+ * Mengutamakan TELEGRAM_WEBHOOK_SECRET jika diatur di .env, atau HMAC deterministik dari token + JWT_SECRET.
+ */
+export function getTelegramWebhookSecret(): string | null {
+  const explicit = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+  if (explicit) return explicit;
+
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return null;
+
+  const salt = process.env.JWT_SECRET?.trim() || "bimbelsync-telegram-webhook";
+  return crypto.createHmac("sha256", salt).update(token).digest("hex");
 }
 
 export function isTelegramConfigured(): {
@@ -49,11 +93,7 @@ export function isTelegramConfigured(): {
   chatCount: number;
 } {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim() || "";
-  const rawChats = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim() || "";
-  const chatIds = rawChats
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
+  const chatIds = getAuthorizedTelegramChatIds();
 
   return {
     configured: Boolean(token && chatIds.length > 0),
@@ -63,7 +103,43 @@ export function isTelegramConfigured(): {
 }
 
 /**
- * Mengirim pesan HTML ke chat ID Telegram Superadmin.
+ * Mengirim pesan HTML ke satu chatId Telegram spesifik.
+ */
+export async function sendTelegramMessageToChat(
+  chatId: string | number,
+  htmlMessage: string
+): Promise<{ sent: boolean; error?: string }> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) {
+    return { sent: false, error: "TELEGRAM_BOT_TOKEN belum diatur di .env." };
+  }
+
+  const endpoint = `${TELEGRAM_API_BASE}/bot${token}/sendMessage`;
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(6000),
+      body: JSON.stringify({
+        chat_id: String(chatId),
+        text: htmlMessage.slice(0, 4096),
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      }),
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      return { sent: false, error: `HTTP ${res.status}: ${body}` };
+    }
+    return { sent: true };
+  } catch (err: any) {
+    return { sent: false, error: err?.message || "Gagal menghubungi Telegram API." };
+  }
+}
+
+/**
+ * Mengirim pesan HTML ke seluruh chat ID Telegram Superadmin.
  * Selalu fail-safe (tidak pernah melempar exception ke proses bisnis utama).
  */
 export async function sendTelegramAlert(htmlMessage: string): Promise<{
@@ -72,9 +148,9 @@ export async function sendTelegramAlert(htmlMessage: string): Promise<{
   error?: string;
 }> {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const rawChats = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim();
+  const chatIds = getAuthorizedTelegramChatIds();
 
-  if (!token || !rawChats) {
+  if (!token || chatIds.length === 0) {
     return {
       sent: false,
       skipped: true,
@@ -82,52 +158,16 @@ export async function sendTelegramAlert(htmlMessage: string): Promise<{
     };
   }
 
-  const chatIds = rawChats
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-
-  if (chatIds.length === 0) {
-    return {
-      sent: false,
-      skipped: true,
-      error: "TELEGRAM_ADMIN_CHAT_ID kosong.",
-    };
-  }
-
-  const endpoint = `${TELEGRAM_API_BASE}/bot${token}/sendMessage`;
-
   try {
-    const results = await Promise.allSettled(
-      chatIds.map(async (chatId) => {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(5000),
-          body: JSON.stringify({
-            chat_id: chatId,
-            text: htmlMessage,
-            parse_mode: "HTML",
-            disable_web_page_preview: true,
-          }),
-        });
-
-        if (!res.ok) {
-          const body = await res.text().catch(() => "");
-          throw new Error(`HTTP ${res.status}: ${body}`);
-        }
-        return true;
-      })
+    const results = await Promise.all(
+      chatIds.map((chatId) => sendTelegramMessageToChat(chatId, htmlMessage))
     );
 
-    const anySucceeded = results.some((r) => r.status === "fulfilled");
+    const anySucceeded = results.some((r) => r.sent);
     if (!anySucceeded) {
-      const firstRejected = results.find(
-        (r): r is PromiseRejectedResult => r.status === "rejected"
-      );
-      const errMsg = firstRejected?.reason?.message || "Gagal mengirim pesan Telegram.";
-      console.error("[Telegram Alert Error]:", errMsg);
-      return { sent: false, error: errMsg };
+      const firstErr = results.find((r) => r.error)?.error || "Gagal mengirim pesan Telegram.";
+      console.error("[Telegram Alert Error]:", firstErr);
+      return { sent: false, error: firstErr };
     }
 
     return { sent: true };
@@ -312,5 +352,227 @@ export async function notifyCriticalSystemError(params: {
     await sendTelegramAlert(lines.join("\n"));
   } catch (err) {
     console.error("[Telegram Error Alert Exception]:", err);
+  }
+}
+
+export const TELEGRAM_BOT_COMMANDS = [
+  { command: "stats", description: "Ringkasan KPI platform & MRR" },
+  { command: "trial", description: "Daftar akun Trial aktif & hampir habis" },
+  { command: "pending", description: "Bukti bayar menunggu verifikasi" },
+  { command: "overdue", description: "Tagihan platform lewat jatuh tempo" },
+  { command: "omzet", description: "Pendapatan bulan ini vs bulan lalu" },
+  { command: "ai", description: "Pemakaian credit AI Generator bulan ini" },
+  { command: "audit", description: "5 aktivitas audit terbaru" },
+  { command: "cek", description: "Cek detail 1 bimbel (/cek nama)" },
+  { command: "ringkasan", description: "Kirim laporan Daily Digest sekarang" },
+  { command: "help", description: "Lihat daftar perintah bot" },
+];
+
+export interface TelegramWebhookStatus {
+  url: string;
+  pendingUpdateCount: number;
+  lastErrorMessage?: string;
+}
+
+/**
+ * Mengambil status webhook aktif dari Telegram Bot API (getWebhookInfo).
+ */
+export async function getTelegramWebhookStatus(): Promise<TelegramWebhookStatus | null> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return null;
+
+  try {
+    const res = await fetch(`${TELEGRAM_API_BASE}/bot${token}/getWebhookInfo`, {
+      signal: AbortSignal.timeout(5000),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data?.ok || !data?.result) return null;
+    return {
+      url: String(data.result.url || ""),
+      pendingUpdateCount: Number(data.result.pending_update_count || 0),
+      lastErrorMessage: data.result.last_error_message
+        ? String(data.result.last_error_message)
+        : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mendaftarkan URL webhook HTTPS + daftar slash command ke Telegram Bot API.
+ */
+export async function registerTelegramBotWebhook(webhookUrl: string): Promise<{
+  success: boolean;
+  webhookUrl?: string;
+  error?: string;
+}> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const secret = getTelegramWebhookSecret();
+
+  if (!token || !secret) {
+    return {
+      success: false,
+      error: "TELEGRAM_BOT_TOKEN belum diatur di .env.",
+    };
+  }
+
+  if (!webhookUrl.startsWith("https://")) {
+    return {
+      success: false,
+      error:
+        "Webhook Telegram mewajibkan URL HTTPS publik (misal domain Vercel/production, bukan http://localhost).",
+    };
+  }
+
+  try {
+    const [whRes, cmdRes] = await Promise.all([
+      fetch(`${TELEGRAM_API_BASE}/bot${token}/setWebhook`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          url: webhookUrl,
+          secret_token: secret,
+          allowed_updates: ["message"],
+          drop_pending_updates: false,
+        }),
+      }),
+      fetch(`${TELEGRAM_API_BASE}/bot${token}/setMyCommands`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          commands: TELEGRAM_BOT_COMMANDS,
+        }),
+      }),
+    ]);
+
+    const whJson = await whRes.json().catch(() => ({}));
+    if (!whRes.ok || !whJson?.ok) {
+      return {
+        success: false,
+        error: whJson?.description || `Gagal mengatur webhook (HTTP ${whRes.status}).`,
+      };
+    }
+
+    if (!cmdRes.ok) {
+      console.warn("[Telegram setMyCommands warning]: HTTP", cmdRes.status);
+    }
+
+    return { success: true, webhookUrl };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || "Gagal menghubungi Telegram API untuk mendaftarkan webhook.",
+    };
+  }
+}
+
+/**
+ * Menyinkronkan daftar slash command bot Telegram (/stats, /trial, dll) tanpa mengubah webhook.
+ */
+export async function syncTelegramBotCommands(): Promise<{ success: boolean; error?: string }> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) {
+    return { success: false, error: "TELEGRAM_BOT_TOKEN belum diatur di .env." };
+  }
+
+  try {
+    const res = await fetch(`${TELEGRAM_API_BASE}/bot${token}/setMyCommands`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(6000),
+      body: JSON.stringify({ commands: TELEGRAM_BOT_COMMANDS }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.ok) {
+      return { success: false, error: json?.description || `HTTP ${res.status}` };
+    }
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || "Gagal menyinkronkan menu command." };
+  }
+}
+
+/**
+ * Menarik update pesan masuk Telegram sekali (mode pengujian lokal sebelum webhook HTTPS aktif).
+ */
+export async function pollTelegramUpdatesOnce(
+  onCommand: (text: string) => Promise<{ replyHtml: string | null }>
+): Promise<{
+  success: boolean;
+  processedCount: number;
+  error?: string;
+}> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) {
+    return { success: false, processedCount: 0, error: "TELEGRAM_BOT_TOKEN belum diatur." };
+  }
+
+  try {
+    const webhookInfo = await getTelegramWebhookStatus();
+    if (webhookInfo?.url) {
+      return {
+        success: false,
+        processedCount: 0,
+        error: `Webhook sudah aktif di ${webhookInfo.url}. Chat ke bot akan dibalas otomatis tanpa polling manual.`,
+      };
+    }
+
+    const res = await fetch(`${TELEGRAM_API_BASE}/bot${token}/getUpdates?timeout=0`, {
+      signal: AbortSignal.timeout(8000),
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.ok) {
+      return {
+        success: false,
+        processedCount: 0,
+        error: data?.description || `HTTP ${res.status}`,
+      };
+    }
+
+    const updates = Array.isArray(data.result) ? data.result : [];
+    if (updates.length === 0) {
+      return { success: true, processedCount: 0 };
+    }
+
+    let maxUpdateId = 0;
+    let processedCount = 0;
+
+    for (const upd of updates) {
+      if (typeof upd.update_id === "number" && upd.update_id > maxUpdateId) {
+        maxUpdateId = upd.update_id;
+      }
+
+      const msg = upd.message || upd.edited_message;
+      const chatId = msg?.chat?.id;
+      const text = typeof msg?.text === "string" ? msg.text : "";
+      if (!chatId || !text || !isAuthorizedTelegramChat(chatId)) continue;
+
+      const result = await onCommand(text);
+      if (result.replyHtml) {
+        await sendTelegramMessageToChat(chatId, result.replyHtml);
+      }
+      processedCount++;
+    }
+
+    if (maxUpdateId > 0) {
+      await fetch(`${TELEGRAM_API_BASE}/bot${token}/getUpdates?offset=${maxUpdateId + 1}&timeout=0`, {
+        signal: AbortSignal.timeout(5000),
+        cache: "no-store",
+      }).catch(() => {});
+    }
+
+    return { success: true, processedCount };
+  } catch (err: any) {
+    return {
+      success: false,
+      processedCount: 0,
+      error: err?.message || "Gagal mengambil pesan masuk Telegram.",
+    };
   }
 }
