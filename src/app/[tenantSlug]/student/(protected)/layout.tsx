@@ -31,10 +31,10 @@ export default async function StudentDashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col md:flex-row print:block print:bg-white print:min-h-0">
       
       {/* Sidebar for Desktop (Hidden on Mobile) */}
-      <aside className="hidden md:flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-screen sticky top-0">
+      <aside className="hidden md:flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-screen sticky top-0 print:hidden">
         <div className="p-6 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800">
           <div className="bg-blue-600 text-white p-2 rounded-xl">
             <BookOpen size={20} />
@@ -46,14 +46,16 @@ export default async function StudentDashboardLayout({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 pb-20 md:pb-0 overflow-y-auto">
-        <div className="max-w-3xl mx-auto w-full">
+      <main className="flex-1 pb-20 md:pb-0 overflow-y-auto print:overflow-visible print:pb-0">
+        <div className="max-w-3xl mx-auto w-full print:max-w-none">
           {children}
         </div>
       </main>
 
       {/* Bottom Navigation for Mobile */}
-      <StudentMobileNav tenantSlug={tenantSlug} />
+      <div className="print:hidden">
+        <StudentMobileNav tenantSlug={tenantSlug} />
+      </div>
     </div>
   );
 }

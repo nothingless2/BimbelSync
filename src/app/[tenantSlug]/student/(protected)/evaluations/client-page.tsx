@@ -1,18 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { Star, BookOpen, BarChart, FileText, Award, CheckCircle2 } from "lucide-react";
+import {
+  Star,
+  BookOpen,
+  BarChart,
+  FileText,
+  Printer,
+  Eye,
+  X,
+} from "lucide-react";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
 import { Pagination } from "@/components/ui/pagination";
+import {
+  StudentRaporDocument,
+  type RaporAcademyInfo,
+  type RaporEvaluationRow,
+  type RaporProgramSummary,
+  type RaporStudentInfo,
+} from "@/components/student-rapor-document";
+
+interface ProgramItem {
+  id: string;
+  name: string;
+  weight_exam: number;
+  weight_homework: number;
+}
 
 export default function StudentEvaluationsClientPage({
   evaluations,
   programs = [],
+  academyInfo,
+  studentInfo,
+  attendanceByProgram = {},
+  printedAtIso,
 }: {
-  evaluations: any[];
-  programs?: { id: string; name: string }[];
+  evaluations: RaporEvaluationRow[];
+  programs?: ProgramItem[];
+  academyInfo: RaporAcademyInfo;
+  studentInfo: RaporStudentInfo;
+  attendanceByProgram?: Record<
+    string,
+    { present: number; excused: number; absent: number; total: number }
+  >;
+  printedAtIso: string;
 }) {
   const searchParams = useSearchParams();
   const queryProgramId = searchParams.get("programId");
@@ -23,6 +56,7 @@ export default function StudentEvaluationsClientPage({
   );
   const [selectedType, setSelectedType] = useState<string>("ALL");
   const [currentPage, setCurrentPage] = useState(1);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const itemsPerPage = 10;
 
   // Evaluasi difilter berdasarkan program yang dipilih
@@ -64,6 +98,63 @@ export default function StudentEvaluationsClientPage({
     ? hwEvals.reduce((acc, curr) => acc + Number(curr.score), 0) / hwEvals.length
     : null;
 
+  // Hitung ringkasan nilai akhir berbobot per program untuk dokumen E-Rapor resmi
+  const raporProgramSummaries: RaporProgramSummary[] = useMemo(() => {
+    const targetPrograms =
+      selectedProgramId === "ALL"
+        ? programs
+        : programs.filter((p) => p.id === selectedProgramId);
+
+    return targetPrograms.map((prog) => {
+      const progEvals = evaluations.filter((e) => e.program_id === prog.id);
+      const exams = progEvals.filter(
+        (e) => e.evaluation_type === "EXAM" && e.score !== null
+      );
+      const hws = progEvals.filter(
+        (e) => e.evaluation_type === "HOMEWORK" && e.score !== null
+      );
+
+      const examAvg =
+        exams.length > 0
+          ? exams.reduce((s, e) => s + Number(e.score), 0) / exams.length
+          : null;
+      const hwAvg =
+        hws.length > 0
+          ? hws.reduce((s, e) => s + Number(e.score), 0) / hws.length
+          : null;
+
+      const finalGrade =
+        examAvg === null && hwAvg === null
+          ? null
+          : (examAvg ?? 0) * ((prog.weight_exam ?? 70) / 100) +
+            (hwAvg ?? 0) * ((prog.weight_homework ?? 30) / 100);
+
+      const att = attendanceByProgram[prog.id] || {
+        present: 0,
+        excused: 0,
+        absent: 0,
+        total: 0,
+      };
+
+      return {
+        id: prog.id,
+        name: prog.name,
+        weight_exam: prog.weight_exam ?? 70,
+        weight_homework: prog.weight_homework ?? 30,
+        examAvg,
+        examCount: exams.length,
+        hwAvg,
+        hwCount: hws.length,
+        finalGrade,
+        attendance: att,
+      };
+    });
+  }, [programs, selectedProgramId, evaluations, attendanceByProgram]);
+
+  const handlePrintRapor = () => {
+    window.print();
+  };
+
   const getIcon = (type: string) => {
     if (type === "EXAM") return <Star size={22} className="text-amber-500" />;
     if (type === "HOMEWORK") return <BookOpen size={22} className="text-emerald-500" />;
@@ -83,7 +174,37 @@ export default function StudentEvaluationsClientPage({
   };
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-300">
+    <>
+      <div className="space-y-5 animate-in fade-in duration-300 print:hidden">
+        {/* Bar Aksi Cetak E-Rapor Resmi */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:px-5 sm:py-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+              Dokumen E-Rapor Resmi
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Cetak atau simpan rapor belajar dalam format PDF untuk {currentProgramName || "program aktif"}.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsPreviewOpen(true)}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+            >
+              <Eye size={14} />
+              <span>Pratinjau</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePrintRapor}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-500/20 transition cursor-pointer"
+            >
+              <Printer size={14} />
+              <span>Unduh / Cetak PDF</span>
+            </button>
+          </div>
+        </div>
       
       {/* Selector Program Belajar (Mobile-Friendly Horizontal Pill Tabs) */}
       {programs.length > 1 && (
@@ -336,6 +457,70 @@ export default function StudentEvaluationsClientPage({
           )}
         </div>
       )}
-    </div>
+      </div>
+
+      {/* Modal Pratinjau E-Rapor Resmi Sebelum Cetak / Simpan PDF */}
+      {isPreviewOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/70 backdrop-blur-xs print:hidden animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-4xl max-h-[92vh] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
+            <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  Pratinjau E-Rapor Siswa
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Tampilan dokumen A4 yang akan dicetak atau disimpan sebagai PDF.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrintRapor}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer"
+                >
+                  <Printer size={14} />
+                  <span>Cetak / Simpan PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewOpen(false)}
+                  aria-label="Tutup pratinjau"
+                  className="p-2 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-200/70 dark:bg-slate-950">
+              <div className="max-w-3xl mx-auto bg-white rounded-md shadow-md border border-slate-200 p-6 sm:p-10">
+                <StudentRaporDocument
+                  academy={academyInfo}
+                  student={studentInfo}
+                  selectedProgramName={currentProgramName || "Semua Program"}
+                  showProgramColumn={selectedProgramId === "ALL"}
+                  programSummaries={raporProgramSummaries}
+                  evaluations={programEvaluations}
+                  printedAtIso={printedAtIso}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dokumen Cetak Resmi (Hanya Muncul Saat Print / Save as PDF) */}
+      <div className="hidden print:block">
+        <StudentRaporDocument
+          academy={academyInfo}
+          student={studentInfo}
+          selectedProgramName={currentProgramName || "Semua Program"}
+          showProgramColumn={selectedProgramId === "ALL"}
+          programSummaries={raporProgramSummaries}
+          evaluations={programEvaluations}
+          printedAtIso={printedAtIso}
+        />
+      </div>
+    </>
   );
 }

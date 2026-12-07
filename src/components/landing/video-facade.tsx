@@ -8,7 +8,7 @@ interface VideoFacadeProps {
 }
 
 export function VideoFacade({
-  videoId = 'dQw4w9WgXcQ',
+  videoId = 'JwXG_bFtST4',
   title = 'BimbelSync Demo Video',
 }: VideoFacadeProps) {
   const [isPlaying, setIsPlaying] = useState(false);

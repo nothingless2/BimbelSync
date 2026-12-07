@@ -66,6 +66,7 @@ model Plan {
   discount_6_months         Int       @default(10)
   discount_12_months     Int       @default(17)
   additional_features    String[]  @default([])
+  is_public              Boolean   @default(true)
   is_active              Boolean   @default(true)
   deleted_at             DateTime?
 
