@@ -87,6 +87,7 @@ function parsePlanFormData(formData: FormData) {
 
   const discount6Months = parseInt((formData.get("discount_6_months") as string) || "10", 10);
   const discount12Months = parseInt((formData.get("discount_12_months") as string) || "20", 10);
+  const isPublic = formData.get("is_public") === "on";
 
   const additionalFeatures = formData
     .getAll("additional_features[]")
@@ -114,6 +115,7 @@ function parsePlanFormData(formData: FormData) {
       max_ai_quiz_credits: maxAiQuizCredits,
       discount_6_months: isNaN(discount6Months) ? 10 : Math.max(0, Math.min(100, discount6Months)),
       discount_12_months: isNaN(discount12Months) ? 20 : Math.max(0, Math.min(100, discount12Months)),
+      is_public: isPublic,
       additional_features: additionalFeatures,
     },
   } as const;

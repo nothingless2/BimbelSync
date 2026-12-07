@@ -67,12 +67,13 @@ export async function setupAcademyAction(prevState: any, formData: FormData) {
         name: { contains: "Pro", mode: "insensitive" },
         deleted_at: null,
         is_active: true,
+        is_public: true,
       },
     });
 
     if (!proPlan) {
       proPlan = await prisma.plan.findFirst({
-        where: { deleted_at: null, is_active: true },
+        where: { deleted_at: null, is_active: true, is_public: true },
         orderBy: { price: "desc" },
       });
     }

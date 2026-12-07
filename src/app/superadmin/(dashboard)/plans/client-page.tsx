@@ -59,7 +59,14 @@ export default function PlansClientPage({ plans }: { plans: any[] }) {
               </div>
 
               <div className="p-6 border-b border-slate-100 dark:border-slate-800/60">
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{plan.name}</h3>
+                <div className="flex items-center gap-2 mb-2 pr-16 flex-wrap">
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">{plan.name}</h3>
+                  {plan.is_public === false && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-500/20">
+                      Privat / Custom
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-baseline gap-1">
                   <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
                     {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(plan.price).replace(",00", "")}

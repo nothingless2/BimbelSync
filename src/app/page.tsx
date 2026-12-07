@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 
 export default async function LandingPage() {
   const plans = await prisma.plan.findMany({
-    where: { deleted_at: null, is_active: true },
+    where: { deleted_at: null, is_active: true, is_public: true },
     orderBy: { price: 'asc' },
   });
 

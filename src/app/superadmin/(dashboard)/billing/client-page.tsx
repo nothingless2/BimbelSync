@@ -196,7 +196,7 @@ interface InvoiceItem {
 interface Props {
   invoices: InvoiceItem[];
   academies: { id: string; name: string; subscription_due_date: string | null; plan: { id: string; name: string; price: number } }[];
-  plans: { id: string; name: string; price: number; discount_6_months?: number | null; discount_12_months?: number | null }[];
+  plans: { id: string; name: string; price: number; discount_6_months?: number | null; discount_12_months?: number | null; is_public?: boolean }[];
   initialBankInfo?: { bankName: string; bankAccount: string };
 }
 
@@ -653,7 +653,7 @@ export default function BillingClientPage({ invoices, academies, plans, initialB
                   placeholder="Pilih Paket..."
                   options={plans.map(p => ({
                     value: p.id,
-                    label: `${p.name} - ${IDR(p.price)}/bln`
+                    label: `${p.name}${p.is_public === false ? " (Privat)" : ""} - ${IDR(p.price)}/bln`
                   }))}
                   onChange={(value) => {
                     const plan = plans.find(p => p.id === value);

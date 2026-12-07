@@ -23,6 +23,7 @@ export interface PlanFormInitialValues {
   max_ai_quiz_credits?: number | null;
   discount_6_months?: number;
   discount_12_months?: number;
+  is_public?: boolean;
   additional_features?: string[];
 }
 
@@ -370,6 +371,19 @@ export function PlanFormFields({
             defaultChecked={!!initialValues?.allows_audit_trail}
           />
         </div>
+      </div>
+
+      {/* Visibilitas Paket (Publik vs Privat / Custom) */}
+      <div className="pt-2">
+        <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2">
+          Visibilitas Paket
+        </label>
+        <FeatureCheckboxCard
+          name="is_public"
+          title="Tampilkan di Halaman Publik (Landing Page)"
+          description="Nonaktifkan jika paket ini adalah Paket Privat / Custom khusus untuk bimbel tertentu (tetap dapat dipilih manual oleh Superadmin)"
+          defaultChecked={initialValues ? initialValues.is_public !== false : true}
+        />
       </div>
 
       {/* Pengaturan Diskon */}

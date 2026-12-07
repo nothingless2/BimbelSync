@@ -33,6 +33,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ t
     where: {
       deleted_at: null,
       is_active: true,
+      is_public: true,
       price: { gt: academy.plan.price },
     },
     orderBy: { price: "asc" },

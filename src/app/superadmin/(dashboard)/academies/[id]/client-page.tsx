@@ -39,7 +39,7 @@ interface InvoiceItem {
   verified_by: { name: string | null; email: string } | null;
 }
 
-interface Plan { id: string; name: string; price: number; }
+interface Plan { id: string; name: string; price: number; is_public?: boolean; }
 
 interface OverviewStats {
   effectiveMonthlyMRR: number;
@@ -1077,7 +1077,7 @@ export default function TenantDetailClientPage({ academy, plans, invoices, audit
                     onChange={(value) => setEditForm({...editForm, planId: value})}
                     options={plans.map(p => ({
                       value: p.id,
-                      label: p.name
+                      label: `${p.name}${p.is_public === false ? " (Privat)" : ""}`
                     }))}
                   />
                 </div>

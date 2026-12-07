@@ -94,7 +94,7 @@ export function EditAcademyModal({ isOpen, onClose, academy, plans }: EditAcadem
                 placeholder="Pilih Paket..."
                 options={plans.map((p) => ({
                   value: p.id,
-                  label: `${p.name} - Rp ${p.price.toLocaleString('id-ID')}/bln`
+                  label: `${p.name}${p.is_public === false ? " (Privat)" : ""} - Rp ${p.price.toLocaleString('id-ID')}/bln`
                 }))}
               />
             </div>

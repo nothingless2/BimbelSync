@@ -89,6 +89,7 @@ export default async function BillingPage() {
       price: p.price,
       discount_6_months: p.discount_6_months,
       discount_12_months: p.discount_12_months,
+      is_public: p.is_public,
     }));
 
     return (

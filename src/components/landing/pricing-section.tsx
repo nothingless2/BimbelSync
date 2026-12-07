@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, X, Check } from "lucide-react";
+import { CheckCircle2, X, Check, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 
@@ -407,6 +407,27 @@ export function PricingSection({ plans }: { plans: Plan[] }) {
             </div>
           );
         })}
+      </div>
+
+      {/* Custom / Enterprise Plan CTA Banner */}
+      <div className="mt-8 rounded-2xl bg-white border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] px-6 py-5 sm:px-8 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1 max-w-2xl">
+          <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+            Butuh Paket Custom atau Kuota &gt; 500 Siswa?
+          </h3>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Untuk lembaga dengan banyak cabang, kebutuhan kuota khusus, atau penyesuaian fitur tertentu, kami siap menyusun paket privat sesuai skala operasional Anda.
+          </p>
+        </div>
+        <a
+          href="https://wa.me/6285173392350?text=Halo%20Tim%20BimbelSync%2C%20saya%20ingin%20konsultasi%20Paket%20Custom%20untuk%20kebutuhan%20lembaga%20bimbel%20kami."
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-2 shrink-0 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors"
+        >
+          <span>Konsultasi Paket Custom</span>
+          <ArrowRight className="w-4 h-4" />
+        </a>
       </div>
 
       {/* Dynamic Comparison Table */}

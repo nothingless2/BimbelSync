@@ -12,6 +12,7 @@ type Plan = {
   price: number; 
   discount_6_months?: number | null; 
   discount_12_months?: number | null; 
+  is_public?: boolean;
 };
 
 export function AddAcademyModal({ plans }: { plans: Plan[] }) {
@@ -104,7 +105,7 @@ export function AddAcademyModal({ plans }: { plans: Plan[] }) {
                   placeholder="-- Pilih Paket --"
                   options={plans.map((plan) => ({
                     value: plan.id,
-                    label: `${plan.name} — ${new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(plan.price)}/bln`
+                    label: `${plan.name}${plan.is_public === false ? " (Privat)" : ""} — ${new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(plan.price)}/bln`
                   }))}
                 />
               </div>
